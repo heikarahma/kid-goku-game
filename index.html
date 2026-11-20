@@ -1,0 +1,3553 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Dragon Ball: Beyond the Clouds - Open World 3D Adventure</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a5bb8;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    #game-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #game-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Loading Screen */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 45%, #16294a 0%, #090e1a 100%);
+      z-index: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      transition: opacity 0.6s ease;
+    }
+    .loader-spinner {
+      width: 64px;
+      height: 64px;
+      border: 5px solid rgba(255, 200, 40, 0.2);
+      border-top-color: #ffb703;
+      border-radius: 50%;
+      animation: spin 0.85s infinite linear;
+      margin-bottom: 20px;
+      box-shadow: 0 0 24px rgba(255, 183, 3, 0.35);
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader-title {
+      font-size: 22px;
+      font-weight: 900;
+      color: #ffd166;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      text-shadow: 0 0 18px rgba(255, 183, 3, 0.55);
+      margin-bottom: 8px;
+      text-align: center;
+      padding: 0 20px;
+    }
+    .loader-desc {
+      font-size: 13px;
+      color: #a9c0d8;
+    }
+
+    /* Title Screen Overlay (Transparent over live 3D Goku!) */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding: clamp(24px, 6vw, 88px);
+      background:
+        linear-gradient(90deg, rgba(10, 16, 30, 0.88) 0%, rgba(14, 22, 40, 0.58) 42%, rgba(10, 18, 32, 0.05) 75%),
+        linear-gradient(0deg, rgba(8, 12, 22, 0.45), transparent 50%);
+      color: #fff8df;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.55s ease;
+    }
+    #title-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .title-panel {
+      width: min(560px, 92vw);
+      filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.5));
+    }
+    .title-kicker {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #f94144, #d62828);
+      border: 2px solid #fff3c4;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 14px rgba(214, 40, 40, 0.45);
+    }
+    .hero-title {
+      font-size: clamp(44px, 6.8vw, 86px);
+      line-height: 0.86;
+      font-weight: 1000;
+      font-style: italic;
+      letter-spacing: -2px;
+      text-transform: uppercase;
+      color: #fff9e6;
+      -webkit-text-stroke: 3px #1d1512;
+      text-shadow: 6px 8px 0 #1d1512, 0 0 32px rgba(255, 195, 0, 0.4);
+    }
+    .hero-title span {
+      display: block;
+      color: #ffcc33;
+      font-size: 0.72em;
+      margin-top: 4px;
+    }
+    .hero-subtitle {
+      margin: 20px 0 24px;
+      font-size: 15px;
+      line-height: 1.55;
+      color: #d8e6f8;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.65);
+      max-width: 480px;
+    }
+    #start-btn {
+      padding: 16px 34px;
+      border: 3px solid #231812;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #ffe066 0%, #ffaa00 100%);
+      color: #1f1610;
+      font-size: 22px;
+      font-weight: 1000;
+      font-style: italic;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #8c4808, 0 14px 28px rgba(0, 0, 0, 0.45);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    #start-btn:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 9px 0 #8c4808, 0 18px 34px rgba(255, 180, 0, 0.45);
+    }
+    #start-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 3px 0 #8c4808;
+    }
+    .title-keys {
+      margin-top: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #cfe0f5;
+    }
+    .title-keys b {
+      background: rgba(255, 248, 224, 0.95);
+      color: #1c1614;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-weight: 900;
+      margin-right: 4px;
+    }
+
+    /* Main Open World HUD */
+    #hud-root {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+    #hud-root.visible {
+      opacity: 1;
+    }
+
+    #hud-top {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .hud-card {
+      background: rgba(14, 21, 36, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255, 195, 45, 0.72);
+      border-radius: 16px;
+      padding: 12px 16px;
+      color: #f4f7fb;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+      pointer-events: auto;
+    }
+    .title-banner {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #ffd166;
+    }
+    .region-pill {
+      background: rgba(0, 196, 140, 0.22);
+      border: 1px solid rgba(0, 224, 160, 0.55);
+      color: #80ffdb;
+      padding: 2px 9px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: none;
+    }
+    .wish-pill {
+      display: none;
+      background: linear-gradient(135deg, #ffd166, #ff9f1c);
+      color: #1f1406;
+      padding: 2px 9px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 900;
+    }
+    .wish-pill.active { display: inline-block; }
+
+    /* Dragon Balls Collector */
+    #db-collector {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+    .db-slot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, rgba(90, 95, 110, 0.45), rgba(24, 28, 40, 0.85));
+      border: 2px dashed rgba(255, 220, 120, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      color: rgba(255, 255, 255, 0.42);
+      transition: all 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .db-slot.collected {
+      background: radial-gradient(circle at 32% 28%, #fff8a8, #ffa200 58%, #cc4c00 100%);
+      border: 2px solid #ffffff;
+      color: #c1121f;
+      box-shadow: 0 0 14px #ffb703, inset 0 0 7px #fff3b0;
+      transform: scale(1.12);
+      animation: pulse-ball 2s infinite alternate;
+    }
+    @keyframes pulse-ball {
+      from { box-shadow: 0 0 10px #ffaa00; }
+      to { box-shadow: 0 0 22px #ffe066, 0 0 32px rgba(255, 170, 0, 0.75); }
+    }
+    .db-slot.stolen {
+      background: radial-gradient(circle at 32% 28%, #ffb3c1, #d90429 65%, #590d22 100%);
+      border: 2px solid #ffccd5;
+      color: #ffffff;
+      box-shadow: 0 0 14px #ff4d6d;
+      animation: pulse-stolen 0.65s infinite alternate;
+    }
+    @keyframes pulse-stolen {
+      from { box-shadow: 0 0 8px #ff4d6d; transform: scale(1.0); }
+      to { box-shadow: 0 0 20px #ff758f; transform: scale(1.14); }
+    }
+
+    /* Boss Rival HUD (Prabowo) */
+    #boss-hud {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 26;
+      min-width: 280px;
+      max-width: 380px;
+      background: rgba(18, 12, 22, 0.88);
+      border: 1.5px solid rgba(255, 77, 109, 0.75);
+      border-radius: 14px;
+      padding: 8px 16px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      display: none;
+      pointer-events: none;
+    }
+    #boss-hud.visible { display: block; }
+    .boss-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 900;
+      color: #ffd166;
+      margin-bottom: 5px;
+      gap: 10px;
+    }
+    .boss-tag {
+      color: #ffccd5;
+      font-size: 10px;
+      background: rgba(217, 4, 41, 0.38);
+      border: 1px solid rgba(255, 77, 109, 0.6);
+      padding: 1px 7px;
+      border-radius: 99px;
+    }
+    .boss-hp-track {
+      height: 10px;
+      border-radius: 99px;
+      background: rgba(45, 16, 28, 0.9);
+      border: 1px solid rgba(255, 77, 109, 0.55);
+      overflow: hidden;
+    }
+    #boss-hp-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #d90429, #ff4d6d, #ff9f1c);
+      transition: width 0.14s ease-out;
+    }
+
+    /* Right Stats & Ki Bar */
+    #stats-card {
+      min-width: 240px;
+    }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #a8bed8;
+      margin-bottom: 4px;
+      gap: 14px;
+    }
+    .stat-row b {
+      color: #ffd166;
+      font-size: 13px;
+    }
+    .ki-bar-wrap {
+      margin: 6px 0 8px;
+    }
+    .ki-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      color: #72efdd;
+      margin-bottom: 3px;
+    }
+    .ki-track {
+      height: 10px;
+      border-radius: 99px;
+      background: rgba(12, 24, 44, 0.9);
+      border: 1px solid rgba(100, 220, 255, 0.45);
+      overflow: hidden;
+    }
+    #ki-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #0077ff, #00e5ff, #b8f9ff);
+      box-shadow: 0 0 10px #00d9ff;
+      transition: width 0.1s linear;
+    }
+    .hp-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      color: #80ed99;
+      margin-bottom: 3px;
+    }
+    .hp-track {
+      height: 9px;
+      border-radius: 99px;
+      background: rgba(14, 30, 22, 0.9);
+      border: 1px solid rgba(87, 204, 153, 0.45);
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+    #hp-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #38b000, #80ed99);
+      box-shadow: 0 0 8px rgba(87, 204, 153, 0.55);
+      transition: width 0.12s linear;
+    }
+    .hud-icon-row {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+      margin-top: 6px;
+    }
+    .hud-mini-btn {
+      background: rgba(35, 48, 74, 0.9);
+      border: 1px solid rgba(255, 200, 70, 0.45);
+      color: #fff3c4;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .hud-mini-btn:hover {
+      background: rgba(255, 190, 40, 0.25);
+      border-color: #ffd166;
+    }
+    #scatter-btn { display: none; }
+    #scatter-btn.visible { display: inline-block; }
+
+    /* Dragon Radar */
+    #radar-container {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      width: 176px;
+      z-index: 25;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .radar-case {
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #f5f7fa, #c6ced8 58%, #8894a4);
+      padding: 10px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), inset 0 2px 5px rgba(255, 255, 255, 0.95);
+      position: relative;
+    }
+    .radar-button {
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 28px;
+      height: 16px;
+      background: linear-gradient(180deg, #ff4d5a, #c9182b);
+      border: 2px solid #ffffff;
+      border-radius: 5px;
+      box-shadow: 0 -2px 8px rgba(0,0,0,0.35);
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+    .radar-button:active {
+      transform: translateX(-50%) translateY(2px);
+    }
+    .radar-screen {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle, #0e4a2b 20%, #062b19 80%, #02170c);
+      border: 3px solid #1e2631;
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 0 16px rgba(0, 255, 110, 0.42);
+    }
+    #radar-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #radar-readout {
+      background: rgba(12, 20, 34, 0.86);
+      border: 1px solid rgba(90, 235, 140, 0.5);
+      color: #9ef0b8;
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 800;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+      white-space: nowrap;
+    }
+
+    /* Bottom-Left Action Bar & Controls Legend */
+    #controls-dock {
+      position: fixed;
+      bottom: 22px;
+      left: 18px;
+      z-index: 25;
+      max-width: 356px;
+      pointer-events: auto;
+    }
+    #controls-legend {
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: #dbe6f5;
+      margin-bottom: 8px;
+    }
+    #controls-legend.collapsed {
+      display: none;
+    }
+    .key-badge {
+      display: inline-block;
+      background: #253349;
+      color: #ffd166;
+      border: 1px solid #486082;
+      padding: 0 6px;
+      border-radius: 4px;
+      font-weight: 800;
+      font-family: monospace;
+      margin: 1px 2px;
+      font-size: 11px;
+    }
+    .action-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .action-btn {
+      flex: 1 1 46%;
+      background: linear-gradient(135deg, #ffd166, #ff9900);
+      border: none;
+      color: #1c1408;
+      font-weight: 900;
+      padding: 8px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 11px;
+      box-shadow: 0 4px 12px rgba(255, 165, 0, 0.35);
+      transition: transform 0.16s, box-shadow 0.16s;
+    }
+    .action-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(255, 165, 0, 0.55);
+    }
+    .action-btn.kame {
+      background: linear-gradient(135deg, #00d4ff, #0066ff);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(0, 145, 255, 0.45);
+    }
+    .action-btn.vault {
+      background: linear-gradient(135deg, #ff4d6d, #d90429);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(217, 4, 41, 0.4);
+    }
+    .action-btn.scan {
+      background: linear-gradient(135deg, #2ec4b6, #0b877d);
+      color: #ffffff;
+    }
+    .action-btn.melee {
+      background: linear-gradient(135deg, #ff7b00, #e63946);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(230, 57, 70, 0.4);
+    }
+
+    /* Cinematic Toast */
+    #toast-msg {
+      position: fixed;
+      top: 15%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      background: rgba(12, 18, 30, 0.92);
+      border: 2px solid #ffd166;
+      color: #ffffff;
+      padding: 12px 26px;
+      border-radius: 16px;
+      font-size: 16px;
+      font-weight: 800;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 120;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.6), 0 0 24px rgba(255, 200, 40, 0.35);
+      max-width: 88vw;
+    }
+    #toast-msg.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    /* Kamehameha Cinematic Screen Vignette Flash */
+    #kame-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(160, 245, 255, 0.35), rgba(0, 120, 255, 0.15) 60%, transparent);
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+    #kame-flash.active {
+      opacity: 1;
+    }
+
+    /* Shenron Interactive Wish Modal (Positioned gracefully so Shenron remains visible behind!) */
+    #shenron-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 250;
+      background: linear-gradient(180deg, rgba(8, 4, 22, 0.12) 0%, rgba(8, 4, 22, 0.65) 55%, rgba(4, 2, 14, 0.92) 100%);
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 24px 20px 36px;
+      text-align: center;
+      color: #fff;
+      animation: fadeIn 0.85s ease forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .shenron-box {
+      max-width: 820px;
+      width: 100%;
+      background: rgba(12, 10, 28, 0.88);
+      backdrop-filter: blur(12px);
+      border: 2px solid #ffd166;
+      border-radius: 22px;
+      padding: 22px 24px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.75), 0 0 36px rgba(255, 190, 0, 0.35);
+    }
+    .shenron-title {
+      font-size: clamp(22px, 3.6vw, 34px);
+      font-weight: 900;
+      color: #ffe066;
+      text-shadow: 0 0 22px #ff9900, 0 0 42px #ff4800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .shenron-desc {
+      font-size: 14px;
+      color: #d7e4f8;
+      line-height: 1.55;
+      margin-bottom: 18px;
+    }
+    .wish-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .wish-btn {
+      background: linear-gradient(145deg, #1b3a2c, #0f241c);
+      border: 2px solid #52b788;
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 14px 14px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    .wish-btn:hover {
+      transform: translateY(-3px);
+      border-color: #ffd166;
+      box-shadow: 0 10px 26px rgba(82, 183, 136, 0.45), 0 0 18px rgba(255, 209, 102, 0.35);
+    }
+    .wish-btn strong {
+      display: block;
+      font-size: 14px;
+      color: #ffe066;
+      margin-bottom: 4px;
+    }
+    .wish-btn small {
+      display: block;
+      font-size: 11.5px;
+      color: #cde3d7;
+      line-height: 1.4;
+    }
+
+    /* Mobile Touch Controls */
+    #mobile-controls {
+      display: none;
+      position: fixed;
+      bottom: 18px;
+      left: 16px;
+      right: 16px;
+      z-index: 40;
+      pointer-events: none;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    .touch-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 46px);
+      grid-template-rows: repeat(2, 46px);
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .touch-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      max-width: 190px;
+      pointer-events: auto;
+    }
+    .touch-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(255, 209, 102, 0.9);
+      color: #1c1614;
+      font-weight: 900;
+      font-size: 15px;
+      border: 2px solid #fff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .touch-btn.kame-touch { background: #0096ff; color: #fff; }
+    .touch-btn.vault-touch { background: #e63946; color: #fff; }
+
+    @media (max-width: 820px) {
+      #controls-dock { display: none; }
+      #radar-container { bottom: 132px; right: 12px; width: 122px; }
+      .radar-case { width: 118px; height: 118px; padding: 7px; }
+      #mobile-controls { display: flex; }
+      #stats-card { min-width: 160px; padding: 9px 12px; }
+      .db-slot { width: 26px; height: 26px; font-size: 9px; }
+    }
+  </style>
+
+  <!-- Three.js & Loaders -->
+  <script src="three.min.js"></script>
+  <script>
+    if (typeof THREE === 'undefined') {
+      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+    }
+  </script>
+  <script src="ColladaLoader.js"></script>
+  <script>
+    if (typeof THREE.ColladaLoader === 'undefined') {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/ColladaLoader.js"><\/script>');
+    }
+  </script>
+
+  <!-- 69-Bone Rigged & Textured Kid Goku Asset -->
+  <script src="goku_user_dae_data.js"></script>
+  <!-- Offline Fallback Audio Data & Studio Audio Engine + World Builder -->
+  <script src="sound/kamehameha_sfx_data.js"></script>
+  <script src="sound/ossu_sfx_data.js"></script>
+  <script src="sound_engine.js"></script>
+  <script src="world_builder.js"></script>
+  <script src="enemy_system.js"></script>
+</head>
+<body>
+
+  <!-- Loading Screen -->
+  <div id="loading-screen">
+    <div class="loader-spinner"></div>
+    <div class="loader-title">Menyiapkan Dunia Terbuka Gunung Paozu...</div>
+    <div class="loader-desc">Memuat rig 69-sendi Son Goku & tekstur asli</div>
+  </div>
+
+  <canvas id="game-canvas"></canvas>
+  <div id="kame-flash"></div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay">
+    <div class="title-panel">
+      <div class="title-kicker">孫悟空 · OPEN WORLD ADVENTURE</div>
+      <h1 class="hero-title">Dragon Ball <span>Beyond the Clouds</span></h1>
+      <p class="hero-subtitle">
+        Jelajahi dunia terbuka Gunung Paozu, Pulau Kame House, hingga Puncak Menara Karin!
+        Kumpulkan <b>7 Bola Naga</b>, hancurkan batu penghalang dengan teriakan <b>Kamehameha</b>, dan bangkitkan <b>Dewa Naga Shenron</b> untuk mengabulkan permintaanmu!
+      </p>
+      <button id="start-btn" onclick="startAdventure()">MULAI PETUALANGAN ▶</button>
+      <div class="title-keys">
+        <span><b>WASD / Panah</b> Gerak</span>
+        <span><b>Shift</b> Sprint / Turbo</span>
+        <span><b>Spasi</b> Lompat / Naik</span>
+        <span><b>F / Q</b> Awan Kinton</span>
+        <span><b>J / Klik</b> Berkelahi</span>
+        <span><b>E</b> Tongkat Nyoi-bo</span>
+        <span><b>K</b> Kamehameha</span>
+        <span><b>B</b> Tangkis</span>
+        <span><b>R</b> Pindai Radar</span>
+        <span><b>Drag Mouse</b> Kamera</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Open World HUD -->
+  <div id="hud-root">
+    <div id="hud-top">
+      <div class="hud-card">
+        <div class="title-banner">
+          <span>🐉 7 BOLA NAGA</span>
+          <span class="region-pill" id="region-pill">📍 Lembah Gunung Paozu</span>
+          <span class="wish-pill" id="wish-pill">✨ BERKAH SHENRON</span>
+        </div>
+        <div id="db-collector">
+          <div class="db-slot" id="db-1">1★</div>
+          <div class="db-slot" id="db-2">2★</div>
+          <div class="db-slot" id="db-3">3★</div>
+          <div class="db-slot" id="db-4">4★</div>
+          <div class="db-slot" id="db-5">5★</div>
+          <div class="db-slot" id="db-6">6★</div>
+          <div class="db-slot" id="db-7">7★</div>
+        </div>
+      </div>
+
+      <div class="hud-card" id="stats-card">
+        <div class="stat-row"><span>MODE</span><b id="mode-text">DI DARAT</b></div>
+        <div class="stat-row"><span>KETINGGIAN / LAJU</span><b><span id="alt-text">14</span> m · <span id="spd-text">0</span> km/j</b></div>
+        <div class="hp-bar-label"><span>DARAH GOKU (HP)</span><span id="hp-text">100/100</span></div>
+        <div class="hp-track"><div id="hp-fill"></div></div>
+        <div class="ki-bar-wrap">
+          <div class="ki-bar-label"><span>ENERGI KI (KAMEHAMEHA)</span><span id="ki-text">100%</span></div>
+          <div class="ki-track"><div id="ki-fill"></div></div>
+        </div>
+        <div class="hud-icon-row">
+          <button class="hud-mini-btn" id="scatter-btn" onclick="scatterBallsAgain()">🔄 Sebar 7 Bola</button>
+          <button class="hud-mini-btn" id="kame-audio-btn" onclick="document.getElementById('kame-audio-input').click()" title="Muat file MP3/WAV teriakan Kamehameha asli">🎵 Audio Kame</button>
+          <input type="file" id="kame-audio-input" accept="audio/*" style="display:none" />
+          <button class="hud-mini-btn" id="mute-btn" onclick="handleToggleMute()">🔊 Suara</button>
+          <button class="hud-mini-btn" id="mute-help-btn" onclick="toggleControlsLegend()">❓ Kontrol</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rival Boss Duel HUD -->
+    <div id="boss-hud">
+      <div class="boss-header">
+        <span id="boss-name-text">⚔️ PRABOWO · PEMBURU BOLA NAGA</span>
+        <span class="boss-tag" id="boss-status-tag">100/100</span>
+      </div>
+      <div class="boss-hp-track"><div id="boss-hp-fill"></div></div>
+    </div>
+
+    <!-- Dragon Radar -->
+    <div id="radar-container" title="Klik tombol merah di atas untuk ubah jarak pindai Radar">
+      <div class="radar-case">
+        <div class="radar-button" onclick="cycleRadarZoom()"></div>
+        <div class="radar-screen">
+          <canvas id="radar-canvas" width="160" height="160"></canvas>
+        </div>
+      </div>
+      <div id="radar-readout">📡 Memindai...</div>
+    </div>
+
+    <!-- Bottom-Left Quick Actions & Controls -->
+    <div class="hud-card" id="controls-dock">
+      <div id="controls-legend">
+        <div><span class="key-badge">WASD</span>/<span class="key-badge">Panah</span> Jalan · <span class="key-badge">Shift</span> Sprint / Turbo</div>
+        <div><span class="key-badge">Spasi</span> Lompat / Naik · <span class="key-badge">C</span> Turun (Awan)</div>
+        <div><span class="key-badge">F</span>/<span class="key-badge">Q</span> Awan Kinton · <span class="key-badge">E</span> Salto Nyoi-bo</div>
+        <div><span class="key-badge">J</span>/<span class="key-badge">Klik</span> <b>Berkelahi</b> · <span class="key-badge">B</span> Tangkis · <span class="key-badge">K</span> <b>Kamehameha!</b></div>
+        <div><span class="key-badge">G</span> Ossu · <span class="key-badge">R</span> Pindai · <span class="key-badge">Drag Mouse</span> Kamera</div>
+      </div>
+      <div class="action-btn-row">
+        <button class="action-btn melee" onclick="triggerMeleeAttack()">🥊 SERANG [J]</button>
+        <button class="action-btn kame" onclick="fireKamehameha()">💥 KAME [K]</button>
+        <button class="action-btn vault" onclick="triggerVault()">⚡ NYOI-BO [E]</button>
+        <button class="action-btn" onclick="toggleNimbus()">☁️ KINTON [F]</button>
+        <button class="action-btn scan" onclick="triggerRadarPulse()">📡 PINDAI [R]</button>
+      </div>
+    </div>
+
+    <!-- Mobile Controls -->
+    <div id="mobile-controls">
+      <div class="touch-pad">
+        <div></div>
+        <button class="touch-btn" id="touch-up">▲</button>
+        <div></div>
+        <button class="touch-btn" id="touch-left">◀</button>
+        <button class="touch-btn" id="touch-down">▼</button>
+        <button class="touch-btn" id="touch-right">▶</button>
+      </div>
+      <div class="touch-actions">
+        <button class="touch-btn kame-touch" onclick="fireKamehameha()">💥</button>
+        <button class="touch-btn vault-touch" onclick="triggerVault()">棒</button>
+        <button class="touch-btn" onclick="toggleNimbus()">☁</button>
+        <button class="touch-btn" id="touch-jump">⬆</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Toast -->
+  <div id="toast-msg"></div>
+
+  <!-- Shenron Summoned Interactive Wish Modal -->
+  <div id="shenron-modal">
+    <div class="shenron-box">
+      <div class="shenron-title">✨ SHENRON TELAH BANGKIT! ✨</div>
+      <div class="shenron-desc">
+        <i>"Wahai petualang pemberani yang telah mengumpulkan ketujuh Bola Naga... Sebutkan satu permintaanmu, dan aku akan mengabulkannya!"</i>
+      </div>
+      <div class="wish-grid">
+        <button class="wish-btn" onclick="grantWish('aura')">
+          <strong>⚡ Kekuatan Dewa & Aura Emas</strong>
+          <small>Buka Aura Emas permanen, +45% kecepatan lari & terbang Awan Kinton, lompatan Nyoi-bo lebih tinggi, dan Ki tak terbatas!</small>
+        </button>
+        <button class="wish-btn" onclick="grantWish('kame')">
+          <strong>💥 Kamehameha Ultra Raksasa</strong>
+          <small>Tingkatkan jurus Kamehameha menjadi Mega Kamehameha Emas-Biru raksasa tanpa cooldown Ki!</small>
+        </button>
+        <button class="wish-btn" onclick="grantWish('adventure')">
+          <strong>🐉 Sayap Bebas & Petualangan Baru</strong>
+          <small>Dapatkan kecepatan Awan Kinton Abadi sekaligus sebarkan 7 Bola Naga baru ke seluruh penjuru dunia!</small>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       CONFIG & THREE.JS SCENE SETUP
+       ===================================================================== */
+    const CONFIG = {
+      gravity: 42,
+      walkSpeed: 9.5,
+      runSpeed: 21,
+      sprintSpeed: 38,
+      swimSpeed: 15,
+      groundAcceleration: 9.0,
+      groundDeceleration: 14,
+      airAcceleration: 4.5,
+      flightAcceleration: 5.8,
+      turnSharpness: 11,
+      cameraSharpness: 8.5,
+      jumpSpeed: 22.5,
+      vaultSpeed: 40,
+      nimbusFlySpeed: 54,
+      nimbusBoostSpeed: 102,
+      fogColorDay: 0xa6d8fa,
+      fogColorStorm: 0x110c24
+    };
+
+    const canvas = document.getElementById('game-canvas');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x52a7f2);
+    scene.fog = new THREE.FogExp2(CONFIG.fogColorDay, 0.00105);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, 3200);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x457b3b, 0.92);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff5cf, 1.32);
+    sunLight.position.set(160, 260, 140);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 1024;
+    sunLight.shadow.mapSize.height = 1024;
+    sunLight.shadow.camera.near = 10;
+    sunLight.shadow.camera.far = 550;
+    const shadowD = 120;
+    sunLight.shadow.camera.left = -shadowD;
+    sunLight.shadow.camera.right = shadowD;
+    sunLight.shadow.camera.top = shadowD;
+    sunLight.shadow.camera.bottom = -shadowD;
+    scene.add(sunLight);
+    scene.add(sunLight.target);
+
+    // Build Rich Mount Paozu Open World & Rival Enemy ("Prabowo")
+    WorldBuilder.build(scene);
+    EnemySystem.build(scene, WorldBuilder);
+
+    /* =====================================================================
+       FLYING NIMBUS (AWAN KINTON) + GOLDEN AURA + TRAIL PARTICLES
+       ===================================================================== */
+    const nimbusGroup = new THREE.Group();
+    const nimbusMat = new THREE.MeshLambertMaterial({ color: 0xffea00, emissive: 0xff9500, emissiveIntensity: 0.45 });
+    const nimbusPuffs = [];
+    for (let p = 0; p < 18; p++) {
+      const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(1.38, 1), nimbusMat);
+      const bx = (Math.random() - 0.5) * 3.5;
+      const by = (Math.random() - 0.5) * 0.85;
+      const bz = (Math.random() - 0.5) * 4.4;
+      puff.position.set(bx, by, bz);
+      const s = 0.72 + Math.random() * 0.65;
+      puff.scale.set(s, s * 0.68, s);
+      puff.userData = { bx, by, bz, phase: Math.random() * Math.PI * 2 };
+      nimbusGroup.add(puff);
+      nimbusPuffs.push(puff);
+    }
+    const nimbusLight = new THREE.PointLight(0xffcc00, 2.2, 18);
+    nimbusLight.position.y = -0.2;
+    nimbusGroup.add(nimbusLight);
+    nimbusGroup.visible = false;
+    scene.add(nimbusGroup);
+
+    // Particle System (Dust, Golden Nimbus Sparks, Water Splashes, Ki Sparks, Shockwaves, Fireballs)
+    const particles = [];
+    const particleGeo = new THREE.DodecahedronGeometry(0.45, 0);
+    const fireballGeo = new THREE.SphereGeometry(1.2, 12, 10);
+    const shockwaveGeo = new THREE.RingGeometry(0.75, 1.05, 32);
+    const shockwaveRings = [];
+    const explosionFireballs = [];
+
+    function spawnParticle(pos, colorHex = 0xe6dec3, scale = 0.6, life = 0.55, vy = 2.0, vx = 0, vz = 0) {
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.85 });
+      const mesh = new THREE.Mesh(particleGeo, mat);
+      mesh.position.copy(pos);
+      mesh.position.x += (Math.random() - 0.5) * 1.1;
+      mesh.position.z += (Math.random() - 0.5) * 1.1;
+      mesh.scale.setScalar(scale);
+      scene.add(mesh);
+      particles.push({ mesh, life, maxLife: life, scale, vx, vy, vz });
+    }
+
+    function spawnShockwaveRing(pos, colorHex = 0x00e5ff, maxScale = 16, duration = 0.65, tiltX = Math.PI / 2) {
+      const mesh = new THREE.Mesh(
+        shockwaveGeo,
+        new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false })
+      );
+      mesh.position.copy(pos);
+      mesh.rotation.x = tiltX;
+      scene.add(mesh);
+      shockwaveRings.push({ mesh, life: duration, maxLife: duration, maxScale });
+    }
+
+    function spawnExplosionBlast(pos, intensity = 1.0, isUltra = false, overWater = false, blastDir = null) {
+      // Vivid incandescent fireball core -> blazing orange/cyan blast -> billowing smoke plume
+      const innerFireColor = overWater ? 0xe0fbff : (isUltra ? 0xfff08a : 0xffb703);
+      const outerFireColor = overWater ? 0x48cae4 : (isUltra ? 0x22eeff : 0xff5400);
+
+      const coreMat = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false
+      });
+      const coreMesh = new THREE.Mesh(fireballGeo, coreMat);
+      coreMesh.position.copy(pos);
+      scene.add(coreMesh);
+      explosionFireballs.push({
+        mesh: coreMesh,
+        life: 0.48,
+        maxLife: 0.48,
+        startScale: 0.85 * intensity,
+        endScale: 3.4 * intensity,
+        startOp: 0.95
+      });
+
+      const midMat = new THREE.MeshBasicMaterial({
+        color: innerFireColor,
+        transparent: true,
+        opacity: 0.88,
+        depthWrite: false
+      });
+      const midMesh = new THREE.Mesh(fireballGeo, midMat);
+      midMesh.position.copy(pos);
+      midMesh.position.y += 0.35 * intensity;
+      scene.add(midMesh);
+      explosionFireballs.push({
+        mesh: midMesh,
+        life: 0.72,
+        maxLife: 0.72,
+        startScale: 1.15 * intensity,
+        endScale: 4.8 * intensity,
+        startOp: 0.88
+      });
+
+      const outerMat = new THREE.MeshBasicMaterial({
+        color: outerFireColor,
+        transparent: true,
+        opacity: 0.58,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const outerMesh = new THREE.Mesh(fireballGeo, outerMat);
+      outerMesh.position.copy(pos);
+      scene.add(outerMesh);
+      explosionFireballs.push({
+        mesh: outerMesh,
+        life: 0.82,
+        maxLife: 0.82,
+        startScale: 1.3 * intensity,
+        endScale: 6.2 * intensity,
+        startOp: 0.58
+      });
+
+      // Double orthogonal shockwave rings (ground blast + vertical pulse)
+      const rimColor = overWater ? 0x90e0ef : (isUltra ? 0xffe066 : 0xff9e00);
+      spawnShockwaveRing(pos, rimColor, 13.5 * intensity, 0.68, Math.PI / 2);
+      spawnShockwaveRing(pos, overWater ? 0xffffff : 0xff5400, 10.0 * intensity, 0.52, 0);
+
+      // Fiery Orange Flames, Dark Smoke Plumes & Cyan Ki Sparks
+      const puffCount = Math.min(12, Math.round(7 * intensity));
+      for (let i = 0; i < puffCount; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const horiz = (7 + Math.random() * 16) * intensity;
+        const vy = (11 + Math.random() * 20) * intensity;
+        const pColor = overWater
+          ? (i % 2 === 0 ? 0xe6fbff : 0x90e0ef)
+          : (i < 3 ? 0x26201d : (i % 2 === 0 ? 0xff5400 : 0xffb703));
+        const life = overWater ? 0.85 : (i < 3 ? 1.15 : 0.76);
+        spawnParticle(pos, pColor, (0.95 + Math.random() * 0.85) * intensity, life, vy, Math.cos(ang) * horiz, Math.sin(ang) * horiz);
+      }
+
+      if (!overWater) {
+        WorldBuilder.spawnEarthBurst(pos.x, pos.y + 0.4, pos.z, scene, blastDir, Math.min(1.6, intensity));
+      }
+    }
+
+    /* =====================================================================
+       KAMEHAMEHA MULTI-LAYERED PLASMA BEAM & KI SPHERE
+       ===================================================================== */
+    const kameGroup = new THREE.Group();
+    scene.add(kameGroup);
+
+    const kiSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.95, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xb8f8ff, transparent: true, opacity: 0.94 })
+    );
+    kiSphere.visible = false;
+    kameGroup.add(kiSphere);
+
+    const kiCoreGlow = new THREE.Mesh(
+      new THREE.SphereGeometry(1.45, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0x00b4ff, transparent: true, opacity: 0.45 })
+    );
+    kiSphere.add(kiCoreGlow);
+
+    const BEAM_LEN = 135;
+    // Note: after rotateX(+PI/2), radiusTop (+Y) moves to +Z (far target), radiusBottom (-Y) stays at 0 (Goku's palms)
+    const kiBeamGeo = new THREE.CylinderGeometry(1.45, 0.55, BEAM_LEN, 18, 1, true);
+    kiBeamGeo.rotateX(Math.PI / 2);
+    kiBeamGeo.translate(0, 0, BEAM_LEN / 2);
+    const kiBeamCore = new THREE.Mesh(
+      kiBeamGeo,
+      new THREE.MeshBasicMaterial({ color: 0xe6ffff, transparent: true, opacity: 0.95, side: THREE.DoubleSide })
+    );
+    kiBeamCore.visible = false;
+    kameGroup.add(kiBeamCore);
+
+    const kiOuterGeo = new THREE.CylinderGeometry(2.8, 0.95, BEAM_LEN, 20, 1, true);
+    kiOuterGeo.rotateX(Math.PI / 2);
+    kiOuterGeo.translate(0, 0, BEAM_LEN / 2);
+    const kiBeamOuter = new THREE.Mesh(
+      kiOuterGeo,
+      new THREE.MeshBasicMaterial({ color: 0x00b8ff, transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false })
+    );
+    kiBeamOuter.visible = false;
+    kameGroup.add(kiBeamOuter);
+
+    const beamPulseRings = [];
+    for (let i = 0; i < 6; i++) {
+      const r = new THREE.Mesh(
+        new THREE.TorusGeometry(2.8, 0.28, 8, 24),
+        new THREE.MeshBasicMaterial({ color: 0x80f0ff, transparent: true, opacity: 0.8 })
+      );
+      r.visible = false;
+      kameGroup.add(r);
+      beamPulseRings.push({ mesh: r, offset: i / 6 });
+    }
+
+    const kameLight = new THREE.PointLight(0x00d9ff, 0, 110);
+    kameGroup.add(kameLight);
+
+    /* =====================================================================
+       SON GOKU 69-BONE SKELETAL RIG + POWER POLE (NYOI-BO) + CONTACT SHADOW
+       ===================================================================== */
+    const playerGroup = new THREE.Group();
+    scene.add(playerGroup);
+
+    const gokuWrapper = new THREE.Group();
+    playerGroup.add(gokuWrapper);
+
+    // Helper to craft an authentic proportioned Red & Gold Power Pole (Nyoi-bo)
+    function createNyoiBo(length, radius, withStrap = false) {
+      const poleGroup = new THREE.Group();
+      const shaftMat = new THREE.MeshLambertMaterial({ color: 0xd90429 });
+      const capMat = new THREE.MeshPhongMaterial({ color: 0xffd166, shininess: 90 });
+
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, length, 10), shaftMat);
+      poleGroup.add(shaft);
+
+      const capH = length * 0.07;
+      [-1, 1].forEach(side => {
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.15, radius * 1.15, capH, 10), capMat);
+        cap.position.y = side * (length * 0.5 - capH * 0.4);
+        poleGroup.add(cap);
+      });
+
+      if (withStrap) {
+        const strap = new THREE.Mesh(
+          new THREE.CylinderGeometry(radius * 1.28, radius * 1.28, length * 0.14, 10),
+          new THREE.MeshLambertMaterial({ color: 0x4a2c18 })
+        );
+        poleGroup.add(strap);
+      }
+      return poleGroup;
+    }
+
+    // Properly proportioned Nyoi-bo attached behind Goku's upper back (0.80 * 1.9 = ~1.52m world length, clearing hair & gi!)
+    const backPole = createNyoiBo(0.80, 0.016, true);
+    backPole.position.set(0.0, 0.01, -0.265);
+    backPole.rotation.set(-0.12, 0, 0.62);
+
+    // Extending Power Pole (Nyoi-bo) for Vault Jump (matches backPole thickness!)
+    const powerPoleMesh = createNyoiBo(2.8, 0.032, false);
+    powerPoleMesh.visible = false;
+    playerGroup.add(powerPoleMesh);
+
+    // Ground Contact Shadow Disc (anchors Goku visually to terrain, platforms & water!)
+    const shadowTexCanvas = document.createElement('canvas');
+    shadowTexCanvas.width = 64;
+    shadowTexCanvas.height = 64;
+    const sCtx = shadowTexCanvas.getContext('2d');
+    const sGrad = sCtx.createRadialGradient(32, 32, 4, 32, 32, 30);
+    sGrad.addColorStop(0, 'rgba(10, 18, 14, 0.62)');
+    sGrad.addColorStop(0.55, 'rgba(10, 18, 14, 0.28)');
+    sGrad.addColorStop(1, 'rgba(10, 18, 14, 0)');
+    sCtx.fillStyle = sGrad;
+    sCtx.fillRect(0, 0, 64, 64);
+    const contactShadowMat = new THREE.MeshBasicMaterial({
+      map: new THREE.CanvasTexture(shadowTexCanvas),
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false
+    });
+    const contactShadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2), contactShadowMat);
+    scene.add(contactShadow);
+
+    // Super Golden Aura Shell (Unlocked by Wish or active during Boost!)
+    const auraShell = new THREE.Mesh(
+      new THREE.SphereGeometry(2.35, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide })
+    );
+    auraShell.scale.set(0.85, 1.35, 0.85);
+    auraShell.position.y = 2.0;
+    playerGroup.add(auraShell);
+
+    const gokuBones = {};
+    const boneTargets = {};
+    const boneCurrent = {};
+    let isSkeletonReady = false;
+
+    const _euler = new THREE.Euler();
+    const _qDelta = new THREE.Quaternion();
+
+    function loadRiggedUserGoku() {
+      const revealMenu = () => {
+        const loadScreen = document.getElementById('loading-screen');
+        loadScreen.style.pointerEvents = 'none';
+        loadScreen.style.opacity = '0';
+        setTimeout(() => { loadScreen.style.display = 'none'; }, 500);
+        document.getElementById('title-overlay').classList.add('visible');
+      };
+
+      if (!window.GOKU_USER_DAE_XML) {
+        console.error('GOKU_USER_DAE_XML not found!');
+        revealMenu();
+        return;
+      }
+
+      try {
+        const loader = new THREE.ColladaLoader();
+        const collada = loader.parse(window.GOKU_USER_DAE_XML, '');
+        const daeScene = collada.scene;
+        daeScene.updateMatrixWorld(true);
+
+        daeScene.traverse(obj => {
+          if (obj.isBone) {
+            gokuBones[obj.name] = obj;
+            obj.userData.restLocalQuat = obj.quaternion.clone();
+            obj.userData.restLocalPos = obj.position.clone();
+            const wq = new THREE.Quaternion();
+            obj.getWorldQuaternion(wq);
+            obj.userData.restWorldQuat = wq;
+            obj.userData.restWorldQuatInv = wq.clone().invert();
+
+            boneTargets[obj.name] = { rx: 0, ry: 0, rz: 0, order: 'XYZ' };
+            boneCurrent[obj.name] = { rx: 0, ry: 0, rz: 0, order: 'XYZ' };
+          }
+          if (obj.isMesh || obj.isSkinnedMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+            obj.frustumCulled = false;
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach(m => {
+              if (m) {
+                m.side = THREE.DoubleSide;
+                m.skinning = true;
+              }
+            });
+          }
+        });
+
+        gokuWrapper.add(daeScene);
+        gokuWrapper.scale.setScalar(1.9);
+
+        // Anchor the Nyoi-bo directly to Goku's upper chest bone in canonical character space
+        if (gokuBones['bone_017']) {
+          const chestCharAnchor = new THREE.Group();
+          chestCharAnchor.quaternion.copy(gokuBones['bone_017'].userData.restWorldQuatInv);
+          chestCharAnchor.add(backPole);
+          gokuBones['bone_017'].add(chestCharAnchor);
+        } else {
+          backPole.position.set(0.0, 1.32, -0.22);
+          gokuWrapper.add(backPole);
+        }
+
+        isSkeletonReady = true;
+
+        computeTargetPose(0, 0, 'IDLE');
+        snapCurrentToTarget();
+        applySkeletonRotations();
+      } catch (err) {
+        console.error('Error loading Goku skeleton:', err);
+      }
+
+      revealMenu();
+    }
+
+    function setBoneTarget(name, rx, ry, rz, order = 'XYZ') {
+      if (!boneTargets[name]) return;
+      boneTargets[name].rx = rx;
+      boneTargets[name].ry = ry;
+      boneTargets[name].rz = rz;
+      boneTargets[name].order = order;
+    }
+
+    function snapCurrentToTarget() {
+      for (const name in boneTargets) {
+        boneCurrent[name].rx = boneTargets[name].rx;
+        boneCurrent[name].ry = boneTargets[name].ry;
+        boneCurrent[name].rz = boneTargets[name].rz;
+        boneCurrent[name].order = boneTargets[name].order;
+      }
+    }
+
+    function rotateBoneCharSpace(boneName, rx, ry, rz, order = 'XYZ') {
+      const bone = gokuBones[boneName];
+      if (!bone) return;
+      _euler.set(rx, ry, rz, order);
+      _qDelta.setFromEuler(_euler);
+      bone.quaternion.copy(bone.userData.restLocalQuat)
+        .multiply(bone.userData.restWorldQuatInv)
+        .multiply(_qDelta)
+        .multiply(bone.userData.restWorldQuat);
+    }
+
+    function applySkeletonRotations() {
+      for (const name in boneCurrent) {
+        const c = boneCurrent[name];
+        rotateBoneCharSpace(name, c.rx, c.ry, c.rz, c.order);
+      }
+    }
+
+    function setFingerCurl(curlAmount) {
+      const rFingers = ['bone_023', 'bone_024', 'bone_025', 'bone_026', 'bone_027', 'bone_028', 'bone_029', 'bone_030'];
+      const lFingers = ['bone_037', 'bone_038', 'bone_039', 'bone_040', 'bone_041', 'bone_042', 'bone_043', 'bone_044'];
+      rFingers.forEach(b => setBoneTarget(b, 0, curlAmount, curlAmount * 0.7, 'XYZ'));
+      lFingers.forEach(b => setBoneTarget(b, 0, -curlAmount, -curlAmount * 0.7, 'XYZ'));
+    }
+
+    /* =====================================================================
+       PROCEDURAL 69-BONE FULL-BODY BIOMECHANICS POSE ENGINE
+       ===================================================================== */
+    let walkPhase = 0; // Normalized [0, 1) cycle: 0.0 = R heel strike, 0.5 = L heel strike
+    let swimPhase = 0;
+    let prevHalfStep = 0;
+    let prevSwimSign = 1;
+    let gaitBlend = 0;
+    let gokuOffsetY = 0;
+    let targetWrapperY = 0;
+    let kamePhase = 'NONE'; // 'NONE' | 'CHARGE' | 'BLAST'
+    let kameState = null;
+    let isGreetingPlaying = false;
+    let greetingStartTime = 0;
+
+    // Periodic Catmull-Rom Spline Evaluator for C1-smooth biomechanical cycles
+    function sampleCycle(arr, u) {
+      const n = arr.length;
+      const f = (((u % 1) + 1) % 1) * n;
+      const i1 = Math.floor(f) % n;
+      const t = f - Math.floor(f);
+      const i0 = (i1 - 1 + n) % n;
+      const i2 = (i1 + 1) % n;
+      const i3 = (i1 + 2) % n;
+      const t2 = t * t, t3 = t2 * t;
+      const p0 = arr[i0], p1 = arr[i1], p2 = arr[i2], p3 = arr[i3];
+      return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+    }
+
+    // Verified 8-phase Walk & Run biomechanics (0=Heel Strike, 0.25=Mid-Stance, 0.5=Toe-Off, 0.75=Mid-Swing)
+    const WALK_THIGH = [-0.46, -0.30,  0.02,  0.32,  0.44,  0.18, -0.24, -0.48];
+    const WALK_KNEE  = [ 0.12,  0.24,  0.14,  0.12,  0.34,  0.78,  0.84,  0.28];
+    const WALK_ANKLE = [-0.20,  0.02,  0.00,  0.08,  0.28,  0.24,  0.06, -0.14];
+
+    const RUN_THIGH  = [-0.82, -0.48,  0.05,  0.52,  0.76,  0.30, -0.48, -0.84];
+    const RUN_KNEE   = [ 0.22,  0.44,  0.28,  0.22,  0.56,  1.38,  1.38,  0.48];
+    const RUN_ANKLE  = [-0.16,  0.04,  0.02,  0.15,  0.40,  0.32,  0.08, -0.10];
+
+    const WALK_ARM   = [ 0.36,  0.24,  0.00, -0.28, -0.42, -0.26,  0.04,  0.28];
+    const WALK_ELBOW = [ 0.35,  0.42,  0.52,  0.65,  0.74,  0.64,  0.48,  0.38];
+
+    const RUN_ARM    = [ 0.78,  0.52,  0.02, -0.58, -0.88, -0.55,  0.04,  0.62];
+    const RUN_ELBOW  = [ 0.72,  0.85,  1.05,  1.28,  1.45,  1.25,  0.98,  0.78];
+
+    function computeTargetPose(dt, moveSpeedRatio, stateName) {
+      const t = animTime;
+
+      setBoneTarget('bone_002', 0, 0, 0, 'YXZ');
+      setBoneTarget('bone_016', 0, 0, 0, 'YXZ');
+      setBoneTarget('bone_017', 0, 0, 0, 'YXZ');
+      setBoneTarget('bone_046', 0, 0, 0, 'YXZ');
+      setBoneTarget('bone_047', 0, 0, 0, 'YXZ');
+      setBoneTarget('bone_018', 0, 0, 0, 'XYZ');
+      setBoneTarget('bone_032', 0, 0, 0, 'XYZ');
+      setBoneTarget('bone_021', 0, 0, 0, 'XYZ');
+      setBoneTarget('bone_035', 0, 0, 0, 'XYZ');
+
+      targetWrapperY = 0;
+      const turnBank = THREE.MathUtils.clamp(player.turnDelta * 3.8, -0.35, 0.35);
+
+      // Smooth gait envelope blends Start & Stop naturally into Idle
+      const wantsGait = (stateName === 'LOCOMOTION') ? 1 : 0;
+      gaitBlend = damp(gaitBlend, wantsGait, 14, dt);
+
+      if (stateName === 'KAME_CHARGE') {
+        const cp = kameState ? THREE.MathUtils.clamp(kameState.chargeProg || 0, 0, 1) : 0.5;
+        const coil = 0.58 + 0.42 * cp;
+        const stanceBend = 0.85 + 0.25 * cp;
+        setBoneTarget('bone_009', -0.46 * stanceBend, 0, -0.26, 'XYZ');
+        setBoneTarget('bone_010', 0.78 * stanceBend, 0, 0, 'XYZ');
+        setBoneTarget('bone_011', -0.32, 0, 0, 'XYZ');
+        setBoneTarget('bone_013', -0.40 * stanceBend, 0, 0.26, 'XYZ');
+        setBoneTarget('bone_014', 0.72 * stanceBend, 0, 0, 'XYZ');
+        setBoneTarget('bone_015', -0.26, 0, 0, 'XYZ');
+
+        const shakeAmp = 0.012 + 0.042 * cp * cp + (kameState ? kameState.pulseBoost * 0.05 : 0);
+        const shake = Math.sin(t * 52) * shakeAmp;
+        setBoneTarget('bone_016', 0.16 + 0.12 * coil, -0.62 * coil, 0, 'YXZ');
+        setBoneTarget('bone_017', 0.12 + 0.08 * coil, -0.42 * coil, 0, 'YXZ');
+        setBoneTarget('bone_047', -0.10 - 0.10 * cp, 0.82 * coil, 0, 'YXZ');
+
+        setBoneTarget('bone_019', 0.32 + 0.08 * cp + shake, 0, 1.15, 'XYZ');
+        setBoneTarget('bone_020', 0, 1.45, 0, 'XYZ');
+        setBoneTarget('bone_033', -0.60 - 0.10 * cp + shake, -0.55, -0.85, 'XYZ');
+        setBoneTarget('bone_034', 0, -1.15, 0, 'XYZ');
+        setFingerCurl(0.15);
+
+      } else if (stateName === 'KAME_BLAST') {
+        setBoneTarget('bone_009', 0.45, 0, -0.16, 'XYZ');
+        setBoneTarget('bone_010', 0.36, 0, 0, 'XYZ');
+        setBoneTarget('bone_013', -0.68, 0, 0.16, 'XYZ');
+        setBoneTarget('bone_014', 0.88, 0, 0, 'XYZ');
+
+        const recoil = Math.sin(t * 62) * 0.04;
+        setBoneTarget('bone_016', 0.34, 0, 0, 'YXZ');
+        setBoneTarget('bone_017', 0.22, 0, 0, 'YXZ');
+        setBoneTarget('bone_047', -0.25, 0, 0, 'YXZ');
+
+        setBoneTarget('bone_019', -0.15 + recoil, 1.48, 0.22, 'YXZ');
+        setBoneTarget('bone_020', 0, 0.18, 0, 'XYZ');
+        setBoneTarget('bone_021', -0.5, 0, 0, 'XYZ');
+        setBoneTarget('bone_033', -0.15 + recoil, -1.48, -0.22, 'YXZ');
+        setBoneTarget('bone_034', 0, -0.18, 0, 'XYZ');
+        setBoneTarget('bone_035', -0.5, 0, 0, 'XYZ');
+        setFingerCurl(0.0);
+
+      } else if (stateName === 'OSSU') {
+        const gElapsed = (performance.now() - greetingStartTime) * 0.001;
+        const isFirstPhrase = gElapsed < 0.56; // "Ossu!" vs "Ora Goku!"
+        const wave = isFirstPhrase ? Math.sin(t * 15) * 0.25 : Math.sin(t * 14) * 0.35;
+        setBoneTarget('bone_016', isFirstPhrase ? -0.08 : 0.04, isFirstPhrase ? 0.10 : -0.14, 0.05, 'YXZ');
+        setBoneTarget('bone_047', 0.12 * Math.sin(t * 7), isFirstPhrase ? -0.08 : 0.12, 0.10, 'YXZ');
+        setBoneTarget('bone_019', -0.45, 0.22, -0.35 + wave * 0.45, 'XYZ');
+        setBoneTarget('bone_020', 0, isFirstPhrase ? (0.45 + wave) : (0.72 + wave), 0.6, 'XYZ');
+        setBoneTarget('bone_033', -0.12, isFirstPhrase ? 0 : 0.25, isFirstPhrase ? -1.18 : -0.95, 'XYZ');
+        setBoneTarget('bone_034', 0, isFirstPhrase ? -0.65 : -1.15, 0, 'XYZ');
+        setBoneTarget('bone_009', -0.08, 0, -0.08, 'XYZ');
+        setBoneTarget('bone_010', 0.16, 0, 0, 'XYZ');
+        setBoneTarget('bone_011', -0.08, 0, 0, 'XYZ');
+        setBoneTarget('bone_013', -0.08, 0, 0.08, 'XYZ');
+        setBoneTarget('bone_014', 0.16, 0, 0, 'XYZ');
+        setBoneTarget('bone_015', -0.08, 0, 0, 'XYZ');
+        setFingerCurl(0.1);
+
+      } else if (stateName === 'NIMBUS') {
+        const isBoost = keys.shift && moveSpeedRatio > 0.1;
+        targetWrapperY = -0.28 + Math.sin(t * 3.8) * 0.10;
+
+        const surfTwist = -0.45;
+        const forwardLean = isBoost ? 0.54 : (0.20 + moveSpeedRatio * 0.22);
+
+        setBoneTarget('bone_002', 0, surfTwist, turnBank * 0.85, 'YXZ');
+        setBoneTarget('bone_016', forwardLean, -surfTwist * 0.6, turnBank * 0.55, 'YXZ');
+        setBoneTarget('bone_017', forwardLean * 0.5, -surfTwist * 0.4, 0, 'YXZ');
+        setBoneTarget('bone_046', -forwardLean * 0.6, 0, 0, 'YXZ');
+        setBoneTarget('bone_047', -forwardLean * 0.5, -turnBank * 0.6, 0, 'YXZ');
+
+        const kneeFlex = 0.78 + Math.sin(t * 6) * 0.08;
+        setBoneTarget('bone_009', -0.58, 0, -0.25, 'XYZ');
+        setBoneTarget('bone_010', kneeFlex, 0, 0, 'XYZ');
+        setBoneTarget('bone_011', -0.25, 0, 0, 'XYZ');
+        setBoneTarget('bone_013', -0.42, 0, 0.28, 'XYZ');
+        setBoneTarget('bone_014', kneeFlex * 0.9, 0, 0, 'XYZ');
+        setBoneTarget('bone_015', -0.20, 0, 0, 'XYZ');
+
+        const armWave = Math.sin(t * 5) * 0.08;
+        if (isBoost) {
+          setBoneTarget('bone_019', 0.55 + armWave, 0, 0.95, 'XYZ');
+          setBoneTarget('bone_020', 0, 0.45, 0, 'XYZ');
+          setBoneTarget('bone_033', -0.75, -0.3, -0.85, 'XYZ');
+          setBoneTarget('bone_034', 0, -1.25, 0, 'XYZ');
+        } else {
+          setBoneTarget('bone_019', 0.25 + armWave, 0, 0.75, 'XYZ');
+          setBoneTarget('bone_020', 0, 0.85, 0, 'XYZ');
+          setBoneTarget('bone_033', -0.35 - armWave, 0, -0.75, 'XYZ');
+          setBoneTarget('bone_034', 0, -0.85, 0, 'XYZ');
+        }
+        setFingerCurl(0.5);
+
+      } else if (stateName === 'SWIM') {
+        const isMovingSwim = player.horizontalSpeed > 1.2;
+        const rate = isMovingSwim ? 7.2 : 2.6;
+        swimPhase += dt * rate;
+        const s = Math.sin(swimPhase);
+        const c = Math.cos(swimPhase);
+
+        if (isMovingSwim) {
+          const swimSign = Math.sign(s);
+          if (swimSign !== prevSwimSign && swimSign !== 0) {
+            prevSwimSign = swimSign;
+            Sound.playSwimStroke();
+            spawnShockwaveRing(new THREE.Vector3(player.pos.x, WorldBuilder.waterY + 0.04, player.pos.z), 0xb8f2ff, 3.8, 0.7);
+            spawnParticle(new THREE.Vector3(player.pos.x, WorldBuilder.waterY + 0.1, player.pos.z), 0xd8f8ff, 0.45, 0.45, 3.2);
+          }
+        }
+
+        const bodyTilt = isMovingSwim ? 0.92 : 0.25;
+        targetWrapperY = Math.sin(t * 2.4) * 0.09 + (isMovingSwim ? -0.18 : 0.05);
+
+        setBoneTarget('bone_002', 0, s * (isMovingSwim ? 0.22 : 0.05), turnBank * 0.5, 'YXZ');
+        setBoneTarget('bone_016', bodyTilt, -s * 0.18, turnBank * 0.4, 'YXZ');
+        setBoneTarget('bone_017', bodyTilt * 0.3, 0, 0, 'YXZ');
+        setBoneTarget('bone_046', -bodyTilt * 0.55, 0, 0, 'YXZ');
+        setBoneTarget('bone_047', -bodyTilt * 0.65, -turnBank * 0.4, 0, 'YXZ');
+
+        const kickAmp = isMovingSwim ? 0.46 : 0.16;
+        setBoneTarget('bone_009', 0.25 + s * kickAmp, 0, -0.05, 'XYZ');
+        setBoneTarget('bone_010', 0.35 + Math.max(0, -c) * 0.45, 0, 0, 'XYZ');
+        setBoneTarget('bone_011', 0.35, 0, 0, 'XYZ');
+
+        setBoneTarget('bone_013', 0.25 - s * kickAmp, 0, 0.05, 'XYZ');
+        setBoneTarget('bone_014', 0.35 + Math.max(0, c) * 0.45, 0, 0, 'XYZ');
+        setBoneTarget('bone_015', 0.35, 0, 0, 'XYZ');
+
+        if (isMovingSwim) {
+          setBoneTarget('bone_019', -0.55 + s * 0.75, 0.25, 0.75 + c * 0.35, 'XYZ');
+          setBoneTarget('bone_020', 0, 0.75 + Math.max(0, -s) * 0.55, 0, 'XYZ');
+          setBoneTarget('bone_033', -0.55 - s * 0.75, -0.25, -0.75 - c * 0.35, 'XYZ');
+          setBoneTarget('bone_034', 0, -(0.75 + Math.max(0, s) * 0.55), 0, 'XYZ');
+        } else {
+          setBoneTarget('bone_019', -0.2 + s * 0.25, 0, 0.85 + c * 0.2, 'XYZ');
+          setBoneTarget('bone_020', 0, 0.65, 0, 'XYZ');
+          setBoneTarget('bone_033', -0.2 - s * 0.25, 0, -0.85 - c * 0.2, 'XYZ');
+          setBoneTarget('bone_034', 0, -0.65, 0, 'XYZ');
+        }
+        setFingerCurl(0.18);
+
+      } else if (stateName === 'JUMP' || stateName === 'VAULT') {
+        const vy = player.vel.y;
+        const airRise = THREE.MathUtils.clamp(vy / 22, -1, 1);
+        const airTilt = THREE.MathUtils.clamp(-vy * 0.014, -0.26, 0.30);
+
+        setBoneTarget('bone_016', 0.16 + airTilt, 0, turnBank, 'YXZ');
+        setBoneTarget('bone_047', -0.18 - airTilt * 0.4, 0, 0, 'YXZ');
+
+        const tuck = THREE.MathUtils.lerp(0.58, 1.18, Math.max(0, airRise));
+        setBoneTarget('bone_009', -tuck, 0, -0.08, 'XYZ');
+        setBoneTarget('bone_010', 0.80 + tuck * 0.5, 0, 0, 'XYZ');
+        setBoneTarget('bone_011', 0.20 - (1 - Math.max(0, airRise)) * 0.25, 0, 0, 'XYZ');
+
+        setBoneTarget('bone_013', -0.28 + airTilt * 0.8, 0, 0.08, 'XYZ');
+        setBoneTarget('bone_014', 0.52 + (1 - Math.max(0, airRise)) * 0.35, 0, 0, 'XYZ');
+        setBoneTarget('bone_015', -0.16, 0, 0, 'XYZ');
+
+        setBoneTarget('bone_019', -0.55 + (1 - airRise) * 0.35, 0, 0.72, 'XYZ');
+        setBoneTarget('bone_020', 0, 0.95, 0, 'XYZ');
+        setBoneTarget('bone_033', 0.35 - (1 - airRise) * 0.35, 0, -0.72, 'XYZ');
+        setBoneTarget('bone_034', 0, -0.88, 0, 'XYZ');
+        setFingerCurl(0.7);
+
+      } else if (stateName === 'MELEE_1') {
+        // Snappy Right Jab Punch
+        const p = 1 - THREE.MathUtils.clamp(player.meleeTimer / player.meleeDuration, 0, 1);
+        const snap = Math.sin(p * Math.PI);
+        setBoneTarget('bone_016', 0.16, 0.58 * snap, 0, 'YXZ');
+        setBoneTarget('bone_017', 0.10, 0.35 * snap, 0, 'YXZ');
+        setBoneTarget('bone_047', -0.06, -0.52 * snap, 0, 'YXZ');
+        setBoneTarget('bone_019', -0.15 - 1.35 * snap, 0.25, 1.35 - 0.9 * snap, 'XYZ');
+        setBoneTarget('bone_020', 0, 1.35 - 1.25 * snap, 0, 'XYZ');
+        setBoneTarget('bone_033', -0.35, 0, -1.05, 'XYZ');
+        setBoneTarget('bone_034', 0, -1.25, 0, 'XYZ');
+        setBoneTarget('bone_009', 0.22, 0, -0.10, 'XYZ');
+        setBoneTarget('bone_010', 0.32, 0, 0, 'XYZ');
+        setBoneTarget('bone_013', -0.35, 0, 0.10, 'XYZ');
+        setBoneTarget('bone_014', 0.48, 0, 0, 'XYZ');
+        setFingerCurl(0.95);
+
+      } else if (stateName === 'MELEE_2') {
+        // Crisp Left Cross / Hook
+        const p = 1 - THREE.MathUtils.clamp(player.meleeTimer / player.meleeDuration, 0, 1);
+        const snap = Math.sin(p * Math.PI);
+        setBoneTarget('bone_016', 0.20, -0.64 * snap, 0, 'YXZ');
+        setBoneTarget('bone_017', 0.12, -0.40 * snap, 0, 'YXZ');
+        setBoneTarget('bone_047', -0.06, 0.58 * snap, 0, 'YXZ');
+        setBoneTarget('bone_033', -0.15 - 1.40 * snap, -0.25, -1.35 + 0.9 * snap, 'XYZ');
+        setBoneTarget('bone_034', 0, -1.35 + 1.25 * snap, 0, 'XYZ');
+        setBoneTarget('bone_019', -0.35, 0, 1.05, 'XYZ');
+        setBoneTarget('bone_020', 0, 1.25, 0, 'XYZ');
+        setBoneTarget('bone_009', -0.36, 0, -0.10, 'XYZ');
+        setBoneTarget('bone_010', 0.46, 0, 0, 'XYZ');
+        setBoneTarget('bone_013', 0.24, 0, 0.10, 'XYZ');
+        setBoneTarget('bone_014', 0.34, 0, 0, 'XYZ');
+        setFingerCurl(0.95);
+
+      } else if (stateName === 'MELEE_3') {
+        // High Dragon Kick Finisher!
+        const p = 1 - THREE.MathUtils.clamp(player.meleeTimer / player.meleeDuration, 0, 1);
+        const kick = Math.sin(p * Math.PI);
+        setBoneTarget('bone_002', -0.18 * kick, 0.45 * kick, -0.16 * kick, 'YXZ');
+        setBoneTarget('bone_016', -0.24 * kick, -0.35 * kick, 0.12 * kick, 'YXZ');
+        setBoneTarget('bone_047', 0.18 * kick, 0.25 * kick, 0, 'YXZ');
+        setBoneTarget('bone_009', -1.48 * kick, 0.22 * kick, -0.18, 'XYZ');
+        setBoneTarget('bone_010', 0.18 + 0.15 * (1 - kick), 0, 0, 'XYZ');
+        setBoneTarget('bone_011', 0.25 * kick, 0, 0, 'XYZ');
+        setBoneTarget('bone_013', 0.16, 0, 0.08, 'XYZ');
+        setBoneTarget('bone_014', 0.24, 0, 0, 'XYZ');
+        setBoneTarget('bone_019', -0.45, 0, 0.88, 'XYZ');
+        setBoneTarget('bone_033', 0.25, 0, -1.05, 'XYZ');
+        setFingerCurl(0.85);
+
+      } else if (stateName === 'GUARD') {
+        // Cross-Arm Martial Guard Stance
+        setBoneTarget('bone_016', 0.14, 0.12, 0, 'YXZ');
+        setBoneTarget('bone_047', 0.06, -0.10, 0, 'YXZ');
+        setBoneTarget('bone_019', -0.95, 0.45, 0.42, 'XYZ');
+        setBoneTarget('bone_020', 0, 1.55, 0, 'XYZ');
+        setBoneTarget('bone_033', -0.95, -0.45, -0.42, 'XYZ');
+        setBoneTarget('bone_034', 0, -1.55, 0, 'XYZ');
+        setBoneTarget('bone_009', -0.32, 0, -0.14, 'XYZ');
+        setBoneTarget('bone_010', 0.56, 0, 0, 'XYZ');
+        setBoneTarget('bone_013', -0.24, 0, 0.14, 'XYZ');
+        setBoneTarget('bone_014', 0.48, 0, 0, 'XYZ');
+        setFingerCurl(0.9);
+
+      } else if (stateName === 'LOCOMOTION' || gaitBlend > 0.03) {
+        /* --- REALISTIC SPLINE-DRIVEN WALK & RUN BIOMECHANICS --- */
+        const spd = player.horizontalSpeed;
+        const runBlend = THREE.MathUtils.clamp((spd - CONFIG.walkSpeed) / (CONFIG.runSpeed - CONFIG.walkSpeed), 0, 1);
+        const sprintBlend = THREE.MathUtils.clamp((spd - CONFIG.runSpeed) / (CONFIG.sprintSpeed - CONFIG.runSpeed), 0, 1);
+        const isWading = player.isWading;
+
+        // Realistic cycle frequency matched to Goku's leg stride length
+        const cyclesPerSec = THREE.MathUtils.lerp(1.12, 1.72, runBlend) + sprintBlend * 0.58;
+        walkPhase = (walkPhase + dt * (isWading ? cyclesPerSec * 0.84 : cyclesPerSec)) % 1;
+
+        // Exact Heel-Strike footstep triggers at walkPhase = 0.0 (Right) & 0.5 (Left)
+        const halfStep = Math.floor(walkPhase * 2);
+        if (stateName === 'LOCOMOTION' && halfStep !== prevHalfStep) {
+          prevHalfStep = halfStep;
+          const surface = WorldBuilder.getSurfaceType(player.pos.x, player.pos.z, player.pos.y);
+          Sound.playStep(runBlend > 0.45, 0.48 + runBlend * 0.4 + sprintBlend * 0.3, surface);
+          if (surface === 'water' || isWading) {
+            spawnShockwaveRing(new THREE.Vector3(player.pos.x, WorldBuilder.waterY + 0.04, player.pos.z), 0xb8f2ff, 2.8 + runBlend * 1.4, 0.55);
+            spawnParticle(new THREE.Vector3(player.pos.x, WorldBuilder.waterY + 0.12, player.pos.z), 0xc8f4ff, 0.50, 0.45, 4.0);
+          } else if (runBlend > 0.35) {
+            spawnParticle(new THREE.Vector3(player.pos.x, player.pos.y + 0.04, player.pos.z), 0xe6dec3, 0.34 + sprintBlend * 0.22, 0.40, 1.4);
+          }
+        }
+
+        const squash = player.landSquash > 0 ? Math.sin((player.landSquash / 0.26) * Math.PI) : 0;
+        const slopeLean = THREE.MathUtils.clamp(player.terrainSlope * 0.26, -0.15, 0.18);
+        const forwardLean = (THREE.MathUtils.lerp(0.05, 0.24, runBlend) + sprintBlend * 0.14) * gaitBlend + 0.04 * (1 - gaitBlend) + slopeLean + squash * 0.16;
+
+        // Natural counter-rotation: Right leg forward (u=0 -> cos(0)=+1) twists Left shoulder forward (-ry)
+        const twistWave = Math.cos(walkPhase * Math.PI * 2);
+        const twistAmp = THREE.MathUtils.lerp(0.08, 0.18, runBlend) + sprintBlend * 0.06;
+        const torsoTwist = -twistWave * twistAmp * gaitBlend;
+        const hipRoll = Math.sin(walkPhase * Math.PI * 2) * THREE.MathUtils.lerp(0.035, 0.055, runBlend) * gaitBlend;
+
+        setBoneTarget('bone_002', 0, -torsoTwist * 0.55, hipRoll + turnBank * 0.38, 'YXZ');
+        setBoneTarget('bone_016', forwardLean * 0.62, torsoTwist, turnBank * 0.50, 'YXZ');
+        setBoneTarget('bone_017', forwardLean * 0.42, torsoTwist * 0.55, 0, 'YXZ');
+        setBoneTarget('bone_046', -forwardLean * 0.52, -torsoTwist * 0.55, 0, 'YXZ');
+        setBoneTarget('bone_047', -forwardLean * 0.42, -torsoTwist * 0.50, 0, 'YXZ');
+
+        setBoneTarget('bone_018', 0, torsoTwist * 0.45, -0.04, 'XYZ');
+        setBoneTarget('bone_032', 0, torsoTwist * 0.45, 0.04, 'XYZ');
+
+        // Sample & blend Walk -> Run leg trajectories
+        const sampleLeg = (u) => {
+          const wT = sampleCycle(WALK_THIGH, u), rT = sampleCycle(RUN_THIGH, u);
+          const wK = sampleCycle(WALK_KNEE, u),  rK = sampleCycle(RUN_KNEE, u);
+          const wA = sampleCycle(WALK_ANKLE, u), rA = sampleCycle(RUN_ANKLE, u);
+          const thigh = THREE.MathUtils.lerp(wT, rT, runBlend) * (1 + sprintBlend * 0.12) * gaitBlend + (-0.08) * (1 - gaitBlend);
+          const knee  = THREE.MathUtils.lerp(wK, rK, runBlend) * (isWading ? 1.15 : 1.0) * gaitBlend + 0.16 * (1 - gaitBlend) + squash * 0.55;
+          const ankle = THREE.MathUtils.lerp(wA, rA, runBlend) * gaitBlend - 0.08 * (1 - gaitBlend) - squash * 0.22;
+          return { thigh, knee, ankle };
+        };
+
+        const rLeg = sampleLeg(walkPhase);
+        const lLeg = sampleLeg(walkPhase + 0.5);
+
+        setBoneTarget('bone_009', rLeg.thigh, 0, 0.02, 'XYZ');
+        setBoneTarget('bone_010', rLeg.knee, 0, 0, 'XYZ');
+        setBoneTarget('bone_011', rLeg.ankle, 0, 0, 'XYZ');
+
+        setBoneTarget('bone_013', lLeg.thigh, 0, -0.02, 'XYZ');
+        setBoneTarget('bone_014', lLeg.knee, 0, 0, 'XYZ');
+        setBoneTarget('bone_015', lLeg.ankle, 0, 0, 'XYZ');
+
+        // Sample & blend Walk -> Run contralateral arm trajectories
+        const rArmP = THREE.MathUtils.lerp(sampleCycle(WALK_ARM, walkPhase), sampleCycle(RUN_ARM, walkPhase), runBlend) * (1 + sprintBlend * 0.14) * gaitBlend - 0.10 * (1 - gaitBlend);
+        const lArmP = THREE.MathUtils.lerp(sampleCycle(WALK_ARM, walkPhase + 0.5), sampleCycle(RUN_ARM, walkPhase + 0.5), runBlend) * (1 + sprintBlend * 0.14) * gaitBlend - 0.10 * (1 - gaitBlend);
+
+        const rElb = THREE.MathUtils.lerp(sampleCycle(WALK_ELBOW, walkPhase), sampleCycle(RUN_ELBOW, walkPhase), runBlend) * gaitBlend + 0.68 * (1 - gaitBlend);
+        const lElb = THREE.MathUtils.lerp(sampleCycle(WALK_ELBOW, walkPhase + 0.5), sampleCycle(RUN_ELBOW, walkPhase + 0.5), runBlend) * gaitBlend + 0.68 * (1 - gaitBlend);
+
+        const baseAdduct = THREE.MathUtils.lerp(1.18, 1.08, runBlend * gaitBlend);
+        setBoneTarget('bone_019', rArmP, -rArmP * 0.14, baseAdduct + Math.max(0, -rArmP) * 0.12, 'XYZ');
+        setBoneTarget('bone_020', 0, rElb, 0, 'XYZ');
+        setBoneTarget('bone_021', 0, 0, -0.12 * gaitBlend, 'XYZ');
+
+        setBoneTarget('bone_033', lArmP, lArmP * 0.14, -(baseAdduct + Math.max(0, -lArmP) * 0.12), 'XYZ');
+        setBoneTarget('bone_034', 0, -lElb, 0, 'XYZ');
+        setBoneTarget('bone_035', 0, 0, 0.12 * gaitBlend, 'XYZ');
+
+        setFingerCurl(THREE.MathUtils.lerp(0.35, 0.85, runBlend * gaitBlend));
+
+      } else {
+        /* IDLE BREATHING + CUSHIONED LANDING SQUASH */
+        const squash = player.landSquash > 0 ? Math.sin((player.landSquash / 0.26) * Math.PI) : 0;
+        const breath = Math.sin(t * 2.4);
+        const lookSlow = Math.sin(t * 0.85) * 0.10;
+
+        setBoneTarget('bone_016', 0.04 + breath * 0.022 + squash * 0.24, 0.06, 0, 'YXZ');
+        setBoneTarget('bone_017', 0.03 + breath * 0.025, 0.04, 0, 'YXZ');
+        setBoneTarget('bone_047', -0.04 + breath * 0.025 - squash * 0.14, lookSlow, 0, 'YXZ');
+
+        setBoneTarget('bone_019', -0.10 + breath * 0.03 + squash * 0.22, 0, 1.16 - breath * 0.03 - squash * 0.18, 'XYZ');
+        setBoneTarget('bone_020', 0, 0.72 + breath * 0.05 + squash * 0.25, 0, 'XYZ');
+        setBoneTarget('bone_033', -0.10 + breath * 0.03 + squash * 0.22, 0, -1.16 + breath * 0.03 + squash * 0.18, 'XYZ');
+        setBoneTarget('bone_034', 0, -0.72 - breath * 0.05 - squash * 0.25, 0, 'XYZ');
+
+        const kneeIdle = 0.18 + squash * 0.68;
+        setBoneTarget('bone_009', -0.09 - squash * 0.36, 0, -0.04, 'XYZ');
+        setBoneTarget('bone_010', kneeIdle, 0, 0, 'XYZ');
+        setBoneTarget('bone_011', -kneeIdle * 0.48, 0, 0, 'XYZ');
+
+        setBoneTarget('bone_013', -0.08 - squash * 0.36, 0, 0.04, 'XYZ');
+        setBoneTarget('bone_014', kneeIdle, 0, 0, 'XYZ');
+        setBoneTarget('bone_015', -kneeIdle * 0.48, 0, 0, 'XYZ');
+
+        setFingerCurl(0.42);
+      }
+
+      // Secondary Physics: Hair Spikes & Belt Sash Ribbons
+      const windIntensity = (stateName === 'LOCOMOTION' || stateName === 'NIMBUS' || stateName === 'KAME_BLAST' || stateName === 'SWIM') ? 1.0 : 0.25;
+      const windWave = Math.sin(t * (windIntensity > 0.5 ? 16 : 4));
+      setBoneTarget('bone_087', 0.25 * windIntensity + windWave * 0.18, 0, windWave * 0.12, 'XYZ');
+      setBoneTarget('bone_088', 0.35 * windIntensity + Math.cos(t * 12) * 0.22, 0, 0, 'XYZ');
+      setBoneTarget('bone_089', 0.25 * windIntensity - windWave * 0.18, 0, -windWave * 0.12, 'XYZ');
+      setBoneTarget('bone_090', 0.35 * windIntensity - Math.cos(t * 12) * 0.22, 0, 0, 'XYZ');
+
+      ['bone_079', 'bone_080', 'bone_081', 'bone_082', 'bone_083', 'bone_084', 'bone_085', 'bone_086'].forEach((hb, idx) => {
+        const hw = Math.sin(t * 10 + idx) * 0.06 * windIntensity;
+        setBoneTarget(hb, -0.12 * windIntensity + hw, 0, hw, 'XYZ');
+      });
+    }
+
+    function updateSkeletonSmooth(dt, animState = 'IDLE') {
+      if (!isSkeletonReady) return;
+      const isMelee = animState === 'MELEE_1' || animState === 'MELEE_2' || animState === 'MELEE_3' || animState === 'GUARD';
+      const speed = isMelee ? 42 : ((animState === 'LOCOMOTION' || animState === 'SWIM') ? 30 : (kamePhase !== 'NONE' ? 24 : 18));
+      const blendSpeed = dampFactor(speed, dt);
+      for (const name in boneTargets) {
+        const tgt = boneTargets[name];
+        const cur = boneCurrent[name];
+        cur.rx = THREE.MathUtils.lerp(cur.rx, tgt.rx, blendSpeed);
+        cur.ry = THREE.MathUtils.lerp(cur.ry, tgt.ry, blendSpeed);
+        cur.rz = THREE.MathUtils.lerp(cur.rz, tgt.rz, blendSpeed);
+        cur.order = tgt.order;
+      }
+      applySkeletonRotations();
+    }
+
+    /* =====================================================================
+       OPEN WORLD GAME STATE, WISH SYSTEM & INPUTS
+       ===================================================================== */
+    const gameState = {
+      started: false,
+      ki: 100,
+      wishSuperAura: false,
+      wishUltraKame: false,
+      wishInfiniteNimbus: false,
+      radarRanges: [320, 680, 1450],
+      radarZoomIdx: 1,
+      cameraShake: 0,
+      shenron: {
+        active: false,
+        modalShown: false,
+        timer: 0
+      }
+    };
+
+    const startY = WorldBuilder.getGroundHeight(0, 26);
+    const player = {
+      pos: new THREE.Vector3(0, startY, 26),
+      vel: new THREE.Vector3(),
+      rotY: 0.25,
+      turnDelta: 0,
+      horizontalSpeed: 0,
+      isGrounded: true,
+      wasGrounded: true,
+      isNimbus: false,
+      isVaulting: false,
+      isWading: false,
+      isSwimming: false,
+      walkToggle: false,
+      waterDepth: 0,
+      terrainSlope: 0,
+      vaultSpin: 0,
+      collectedCount: 0,
+      collectedBallIds: [],
+      hp: 100,
+      maxHp: 100,
+      invulnTimer: 0,
+      meleeTimer: 0,
+      meleeDuration: 0.28,
+      meleeStep: 0,
+      meleeHitDone: false,
+      comboResetTimer: 0,
+      isBlocking: false,
+      altitude: Math.round(startY),
+      coyoteTimer: 0,
+      jumpBuffer: 0,
+      landSquash: 0,
+      nimbusBoostTimer: 0
+    };
+    playerGroup.position.copy(player.pos);
+    playerGroup.rotation.y = player.rotY;
+
+    const keys = {
+      w: false, a: false, s: false, d: false,
+      space: false, shift: false, c: false, alt: false, b: false, mouseDragging: false
+    };
+    let mouseDownX = 0, mouseDownY = 0, mouseMovedDist = 0;
+
+    let camYaw = 0.0;
+    let camPitch = 0.24;
+    let camDist = 14.5;
+    let camTargetDist = 14.5;
+    let prevMouseX = 0, prevMouseY = 0;
+
+    function startAdventure() {
+      Sound.init();
+      Sound.playOssu();
+      Sound.setBgmMode('explore');
+      gameState.started = true;
+      player.rotY = Math.PI;
+      camYaw = 0;
+      camPitch = 0.24;
+      camTargetDist = 14.5;
+      document.getElementById('title-overlay').classList.remove('visible');
+      document.getElementById('hud-root').classList.add('visible');
+      showToast('🐉 Petualangan Dimulai! Ikuti Radar Naga & Kumpulkan 7 Bola Naga!');
+    }
+
+    function handleToggleMute() {
+      const isMuted = Sound.toggleMute();
+      document.getElementById('mute-btn').innerText = isMuted ? '🔇 Bisu' : '🔊 Suara';
+    }
+
+    function toggleControlsLegend() {
+      document.getElementById('controls-legend').classList.toggle('collapsed');
+    }
+
+    function cycleRadarZoom() {
+      Sound.playRadarBeep(false);
+      gameState.radarZoomIdx = (gameState.radarZoomIdx + 1) % gameState.radarRanges.length;
+      const r = gameState.radarRanges[gameState.radarZoomIdx];
+      showToast(`📡 Jarak Radar Naga: ${r} meter`);
+    }
+
+    function triggerRadarPulse() {
+      Sound.playRadarPulseScan();
+      spawnShockwaveRing(new THREE.Vector3(player.pos.x, player.pos.y + 1.2, player.pos.z), 0x48ff9b, 48, 0.95);
+      const nearest = getNearestDragonBall();
+      if (nearest) {
+        showToast(`📡 Bola ${nearest.ball.id}★ terdeteksi di ${nearest.ball.region} (${Math.round(nearest.dist)} m)`);
+      } else {
+        showToast('✨ Semua 7 Bola Naga sudah terkumpul!');
+      }
+    }
+
+    function getNearestDragonBall() {
+      let best = null;
+      let bestDist = Infinity;
+      for (let i = 0; i < WorldBuilder.dragonBalls.length; i++) {
+        const b = WorldBuilder.dragonBalls[i];
+        if (b.collected) continue;
+        const d = player.pos.distanceTo(b.mesh.position);
+        if (d < bestDist) {
+          bestDist = d;
+          best = { ball: b, dist: d };
+        }
+      }
+      return best;
+    }
+
+    window.addEventListener('keydown', e => {
+      if (!gameState.started) {
+        if (e.key === 'Enter' || e.key === ' ') startAdventure();
+        return;
+      }
+      Sound.init();
+      const k = e.key.toLowerCase();
+      if (k === 'w' || k === 'arrowup') keys.w = true;
+      if (k === 's' || k === 'arrowdown') keys.s = true;
+      if (k === 'a' || k === 'arrowleft') keys.a = true;
+      if (k === 'd' || k === 'arrowright') keys.d = true;
+      if (k === 'c' || k === 'control') keys.c = true;
+      if (k === ' ') {
+        keys.space = true;
+        player.jumpBuffer = 0.16;
+        e.preventDefault();
+      }
+      if (k === 'shift') keys.shift = true;
+      if (k === 'alt') { keys.alt = true; e.preventDefault(); }
+      if (k === 'b') keys.b = true;
+      if (!e.repeat && k === 'v') {
+        player.walkToggle = !player.walkToggle;
+        showToast(player.walkToggle ? '🚶 Mode Jalan Santai Aktif' : '🏃 Mode Lari Normal Aktif');
+      }
+      if (!e.repeat && (k === 'f' || k === 'q')) toggleNimbus();
+      if (!e.repeat && k === 'e') triggerVault();
+      if (!e.repeat && k === 'j') triggerMeleeAttack();
+      if (!e.repeat && k === 'k') fireKamehameha();
+      if (!e.repeat && k === 'g') playGreeting();
+      if (!e.repeat && k === 'r') triggerRadarPulse();
+      if (!e.repeat && k === 'm') handleToggleMute();
+      if (!e.repeat && k === 'h') toggleControlsLegend();
+    });
+
+    window.addEventListener('keyup', e => {
+      const k = e.key.toLowerCase();
+      if (k === 'w' || k === 'arrowup') keys.w = false;
+      if (k === 's' || k === 'arrowdown') keys.s = false;
+      if (k === 'a' || k === 'arrowleft') keys.a = false;
+      if (k === 'd' || k === 'arrowright') keys.d = false;
+      if (k === 'c' || k === 'control') keys.c = false;
+      if (k === ' ') {
+        keys.space = false;
+        if (!player.isNimbus && !player.isVaulting && player.vel.y > 0) player.vel.y *= 0.62;
+      }
+      if (k === 'shift') keys.shift = false;
+      if (k === 'alt') keys.alt = false;
+      if (k === 'b') keys.b = false;
+    });
+
+    window.addEventListener('blur', () => {
+      keys.w = keys.a = keys.s = keys.d = keys.c = keys.space = keys.shift = keys.alt = keys.b = keys.mouseDragging = false;
+    });
+
+    // Touch controls binding
+    function bindTouchHold(id, keyName) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('pointerdown', e => { e.preventDefault(); Sound.init(); keys[keyName] = true; });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => {
+        el.addEventListener(type, e => { e.preventDefault(); keys[keyName] = false; });
+      });
+    }
+    bindTouchHold('touch-up', 'w');
+    bindTouchHold('touch-down', 's');
+    bindTouchHold('touch-left', 'a');
+    bindTouchHold('touch-right', 'd');
+
+    const touchJump = document.getElementById('touch-jump');
+    if (touchJump) {
+      touchJump.addEventListener('pointerdown', e => {
+        e.preventDefault(); Sound.init(); keys.space = true; player.jumpBuffer = 0.16;
+      });
+      touchJump.addEventListener('pointerup', e => { e.preventDefault(); keys.space = false; });
+    }
+
+    // Smooth Mouse Orbit, Click Attack & Scroll Zoom
+    canvas.addEventListener('mousedown', e => {
+      keys.mouseDragging = true;
+      prevMouseX = e.clientX;
+      prevMouseY = e.clientY;
+      mouseDownX = e.clientX;
+      mouseDownY = e.clientY;
+      mouseMovedDist = 0;
+    });
+    window.addEventListener('mousemove', e => {
+      if (keys.mouseDragging) {
+        const dx = e.clientX - prevMouseX;
+        const dy = e.clientY - prevMouseY;
+        mouseMovedDist += Math.hypot(dx, dy);
+        camYaw -= dx * 0.0055;
+        camPitch = THREE.MathUtils.clamp(camPitch + dy * 0.0048, -0.15, Math.PI / 2.25);
+        prevMouseX = e.clientX;
+        prevMouseY = e.clientY;
+      }
+    });
+    window.addEventListener('mouseup', e => {
+      const wasClick = keys.mouseDragging && mouseMovedDist < 6 && e.target === canvas;
+      keys.mouseDragging = false;
+      if (wasClick && gameState.started) triggerMeleeAttack();
+    });
+    window.addEventListener('wheel', e => {
+      camTargetDist = THREE.MathUtils.clamp(camTargetDist + e.deltaY * 0.02, 7, 46);
+    }, { passive: true });
+
+    /* =====================================================================
+       GAMEPLAY ACTIONS: NIMBUS, POWER POLE VAULT, KAMEHAMEHA, OSSU
+       ===================================================================== */
+    function toggleNimbus() {
+      if (!gameState.started || gameState.shenron.active) return;
+      Sound.init();
+      player.isNimbus = !player.isNimbus;
+      player.isVaulting = false;
+      gokuWrapper.rotation.x = 0;
+      powerPoleMesh.visible = false;
+      backPole.visible = true;
+
+      if (player.isNimbus) {
+        Sound.playNimbusSummon();
+        Sound.setBgmMode('nimbus');
+        nimbusGroup.visible = true;
+        player.vel.y = Math.max(player.vel.y, 11);
+        player.isGrounded = false;
+        spawnShockwaveRing(new THREE.Vector3(player.pos.x, player.pos.y + 0.5, player.pos.z), 0xffd166, 9, 0.55);
+        showToast('☁️ Awan Kinton Dipanggil! [Spasi] Naik · [C] Turun · [Shift] Turbo!');
+      } else {
+        nimbusGroup.visible = false;
+        Sound.setBgmMode('explore');
+        player.isGrounded = false;
+        showToast('🏃 Kembali ke Darat');
+      }
+    }
+
+    function triggerVault() {
+      if (!gameState.started || player.isNimbus || player.isVaulting || kamePhase !== 'NONE' || gameState.shenron.active) return;
+      Sound.playVault();
+      player.isVaulting = true;
+      player.isGrounded = false;
+      player.vaultSpin = 0;
+      player.vel.y = gameState.wishSuperAura ? CONFIG.vaultSpeed * 1.28 : CONFIG.vaultSpeed;
+
+      backPole.visible = false;
+      powerPoleMesh.visible = true;
+      powerPoleMesh.position.set(0, -0.6, 0.28);
+      spawnShockwaveRing(new THREE.Vector3(player.pos.x, player.pos.y + 0.3, player.pos.z), 0xff6b6b, 8, 0.45);
+
+      // Pole shock also breaks adjacent crates/boulders within 5.5m & strikes Prabowo!
+      const poleDir = new THREE.Vector3(Math.sin(player.rotY), 0, Math.cos(player.rotY));
+      WorldBuilder.destructibles.forEach(d => {
+        if (!d.destroyed && player.pos.distanceTo(d.pos) < d.radius + 5.5) {
+          WorldBuilder.shatterDestructible(d, scene, new THREE.Vector3(poleDir.x, 0.4, poleDir.z));
+          Sound.playBoulderDestroy();
+          gameState.ki = Math.min(100, gameState.ki + 25);
+        }
+      });
+      EnemySystem.checkMeleeHit(player.pos, 7.8, poleDir, 30, true, enemyCombatHooks);
+
+      setTimeout(() => {
+        powerPoleMesh.visible = false;
+        backPole.visible = true;
+      }, 480);
+
+      showToast('⚡ SALTO TONGKAT NYOI-BO!');
+    }
+
+    function syncDragonBallSlotUi(ballId, isCollected, isStolen = false) {
+      const slot = document.getElementById(`db-${ballId}`);
+      if (slot) {
+        slot.classList.toggle('collected', !!isCollected);
+        slot.classList.toggle('stolen', !!isStolen);
+      }
+      const ped = WorldBuilder.altarPedestals[ballId - 1];
+      if (ped) {
+        ped.material.color.setHex(isCollected ? 0xffb703 : (isStolen ? 0xd90429 : 0x3b4248));
+        ped.material.opacity = isCollected ? 0.95 : (isStolen ? 0.75 : 0.45);
+      }
+    }
+
+    const enemyCombatHooks = {
+      onToast: (msg) => showToast(msg),
+      onImpactFx: (pos, heavy, blocked) => {
+        Sound.playCombatHit(heavy, blocked);
+        const fxPos = new THREE.Vector3(pos.x, pos.y + 2.2, pos.z);
+        spawnShockwaveRing(fxPos, blocked ? 0x90e0ef : (heavy ? 0xff9f1c : 0xffe066), heavy ? 9.5 : 5.5, 0.36, 0);
+        for (let i = 0; i < (heavy ? 10 : 5); i++) {
+          spawnParticle(fxPos, blocked ? 0x72efdd : 0xffbe0b, heavy ? 0.72 : 0.48, 0.35, 5 + Math.random() * 7, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);
+        }
+        gameState.cameraShake = Math.max(gameState.cameraShake, heavy ? 0.28 : 0.14);
+      },
+      onHitPlayer: (pushDir) => {
+        if (player.invulnTimer > 0 || player.isNimbus || kamePhase !== 'NONE' || gameState.shenron.active) return null;
+        if (player.isBlocking) {
+          player.invulnTimer = 0.45;
+          player.hp = Math.max(10, player.hp - 4);
+          player.vel.x += pushDir.x * 7;
+          player.vel.z += pushDir.z * 7;
+          Sound.playCombatHit(false, true);
+          spawnShockwaveRing(new THREE.Vector3(player.pos.x, player.pos.y + 2.1, player.pos.z), 0x00e5ff, 6.0, 0.32, 0);
+          showToast('🛡️ Serangan Prabowo ditangkis! Bola Nagamu tetap aman!');
+          return null;
+        }
+
+        player.invulnTimer = 0.95;
+        player.hp = Math.max(0, player.hp - 16);
+        player.vel.x += pushDir.x * 16;
+        player.vel.z += pushDir.z * 16;
+        player.vel.y = Math.max(player.vel.y, 6);
+        player.isGrounded = false;
+        Sound.playCombatHit(true, false);
+        gameState.cameraShake = Math.max(gameState.cameraShake, 0.32);
+        spawnShockwaveRing(new THREE.Vector3(player.pos.x, player.pos.y + 2.0, player.pos.z), 0xff4d6d, 7.5, 0.4, 0);
+
+        let stolenId = null;
+        if (player.collectedBallIds.length > 0 && !EnemySystem.stolenBallId) {
+          stolenId = player.collectedBallIds.pop();
+          player.collectedCount = player.collectedBallIds.length;
+          const ball = WorldBuilder.dragonBalls.find(b => b.id === stolenId);
+          if (ball) {
+            ball.collected = false;
+            ball.stolenByEnemy = true;
+            ball.mesh.visible = false;
+          }
+          syncDragonBallSlotUi(stolenId, false, true);
+          Sound.playEnemySteal();
+          showToast(`😱 PRABOWO MEREBUT BOLA ${stolenId}★! Kejar & lawan dengan [J] / [E] / [K]!`);
+        } else {
+          showToast('💥 Terkena serangan Prabowo! Lawan balik [J] atau Tangkis [B]!');
+        }
+
+        if (player.hp <= 0) {
+          player.hp = 55;
+          showToast('🔥 Goku bangkit kembali dengan semangat penuh!');
+        }
+        return stolenId;
+      },
+      onBallRecovered: (ballId, dropPos) => {
+        if (!player.collectedBallIds.includes(ballId)) {
+          player.collectedBallIds.push(ballId);
+        }
+        player.collectedCount = player.collectedBallIds.length;
+        const ball = WorldBuilder.dragonBalls.find(b => b.id === ballId);
+        if (ball) {
+          ball.collected = true;
+          ball.stolenByEnemy = false;
+          ball.mesh.visible = false;
+        }
+        syncDragonBallSlotUi(ballId, true, false);
+        Sound.playBallCollect(player.collectedCount);
+        spawnShockwaveRing(new THREE.Vector3(dropPos.x, dropPos.y + 2, dropPos.z), 0xffd166, 12, 0.75);
+        for (let p = 0; p < 14; p++) {
+          spawnParticle(new THREE.Vector3(dropPos.x, dropPos.y + 2, dropPos.z), 0xffe066, 0.65, 0.75, 8 + Math.random() * 10, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);
+        }
+        showToast(`🎉 BOLA NAGA ${ballId}★ BERHASIL DIREBUT KEMBALI! (${player.collectedCount}/7)`);
+        if (player.collectedCount === 7 && !gameState.shenron.active) {
+          setTimeout(summonShenron, 1300);
+        }
+      },
+      onDefeated: () => {
+        Sound.playEnemyDefeat();
+        showToast('🏆 PRABOWO KALAH & KABUR PUSING! Bola Nagamu aman!');
+      }
+    };
+
+    function triggerMeleeAttack() {
+      if (!gameState.started || player.isNimbus || kamePhase !== 'NONE' || gameState.shenron.active) return;
+      if (player.meleeTimer > 0.08) return;
+      isGreetingPlaying = false;
+
+      // Auto-face Prabowo cleanly when within duel range (14m)
+      if (EnemySystem.group && EnemySystem.group.visible && EnemySystem.state !== 'COOLDOWN') {
+        const dx = EnemySystem.pos.x - player.pos.x;
+        const dz = EnemySystem.pos.z - player.pos.z;
+        const d = Math.hypot(dx, dz);
+        if (d < 14 && d > 0.2) {
+          player.rotY = Math.atan2(dx, dz);
+          if (player.isGrounded && d > 3.0) {
+            player.vel.x += (dx / d) * 11;
+            player.vel.z += (dz / d) * 11;
+          }
+        }
+      }
+
+      player.meleeStep = (player.comboResetTimer > 0) ? ((player.meleeStep % 3) + 1) : 1;
+      player.meleeDuration = player.meleeStep === 3 ? 0.36 : 0.26;
+      player.meleeTimer = player.meleeDuration;
+      player.meleeHitDone = false;
+      player.comboResetTimer = 0.75;
+      Sound.playMeleeSwing(player.meleeStep);
+    }
+
+    function syncKameGroupTransform() {
+      if (kamePhase === 'NONE') return;
+      kameGroup.position.copy(player.pos);
+      kameGroup.rotation.y = player.rotY;
+      if (kamePhase === 'CHARGE') {
+        const rightOffset = new THREE.Vector3(-0.65, 2.1, -0.1).applyAxisAngle(new THREE.Vector3(0, 1, 0), player.rotY);
+        kameGroup.position.add(rightOffset);
+      } else {
+        const frontOffset = new THREE.Vector3(0, 2.5, 0.9).applyAxisAngle(new THREE.Vector3(0, 1, 0), player.rotY);
+        kameGroup.position.add(frontOffset);
+      }
+    }
+
+    function finishKamehameha() {
+      kiSphere.visible = false;
+      kiBeamCore.visible = false;
+      kiBeamOuter.visible = false;
+      kiBeamCore.scale.set(1, 1, 1);
+      kiBeamOuter.scale.set(1, 1, 1);
+      kiBeamCore.material.opacity = 0.95;
+      kiBeamOuter.material.opacity = 0.62;
+      kiSphere.material.opacity = 0.94;
+      kiCoreGlow.material.opacity = 0.45;
+      beamPulseRings.forEach(r => {
+        r.mesh.visible = false;
+        r.mesh.material.opacity = 0.8;
+      });
+      kameLight.intensity = 0;
+      kamePhase = 'NONE';
+      kameState = null;
+    }
+
+    function triggerKameBlastImpact(ks) {
+      kamePhase = 'BLAST';
+      syncKameGroupTransform();
+
+      const scaleMul = ks.scaleMul;
+      const isUltra = ks.isUltra;
+      kiBeamCore.visible = true;
+      kiBeamOuter.visible = true;
+      kiBeamCore.material.opacity = 0.95;
+      kiBeamOuter.material.opacity = 0.62;
+      kiBeamCore.scale.set(scaleMul, scaleMul, 0.08);
+      kiBeamOuter.scale.set(scaleMul, scaleMul, 0.08);
+      beamPulseRings.forEach(r => {
+        r.mesh.visible = true;
+        r.mesh.material.opacity = 0.85;
+      });
+      kameLight.intensity = 3.8;
+      gameState.cameraShake = isUltra ? 0.68 : 0.46;
+
+      const flash = document.getElementById('kame-flash');
+      flash.classList.add('active');
+      setTimeout(() => flash.classList.remove('active'), 240);
+
+      // Fixed firing direction & multi-wave path destruction parameters
+      const beamDir = new THREE.Vector3(Math.sin(player.rotY), 0, Math.cos(player.rotY)).normalize();
+      ks.beamDir = beamDir;
+      ks.trailSteps = [8, 20, 34, 50, 68, 88, 108, 128];
+      ks.nextTrailIdx = 0;
+      ks.aftershockSteps = [16, 36, 58, 82, 106];
+      ks.nextAftershockIdx = 0;
+      ks.beamTerrainBlocked = false;
+      ks.destroyedObjects = 0;
+      ks.destroyedTrees = 0;
+      ks.toastSent = false;
+      ks.wakeTimer = 0;
+
+      const muzzlePos = kameGroup.position.clone().addScaledVector(beamDir, 2.5);
+      spawnShockwaveRing(muzzlePos, isUltra ? 0xffe066 : 0x80f0ff, 11.5 * scaleMul, 0.60, 0);
+      spawnExplosionBlast(muzzlePos, 0.72 * scaleMul, isUltra, false, beamDir);
+
+      // Scorch directly beneath initial beam muzzle if skimming low over ground
+      const groundAtMuzzle = WorldBuilder.getRenderedTerrainHeight(muzzlePos.x, muzzlePos.z);
+      if (muzzlePos.y - groundAtMuzzle < 8.5) {
+        WorldBuilder.spawnScorchCrater(muzzlePos.x, muzzlePos.z, 3.6 * scaleMul, scene, isUltra);
+      }
+    }
+
+    function sweepKamePathDestruction(ks, beamFrontDist, dt) {
+      const beamDir = ks.beamDir;
+      if (!beamDir) return;
+      const scaleMul = ks.scaleMul;
+      const isUltra = ks.isUltra;
+
+      // 1. Traveling Terrain Trench Explosions, Scorch Craters & Water Geysers along path
+      while (!ks.beamTerrainBlocked && ks.nextTrailIdx < ks.trailSteps.length) {
+        const stepDist = ks.trailSteps[ks.nextTrailIdx];
+        if (beamFrontDist < stepDist) break;
+        ks.nextTrailIdx++;
+
+        const sx = kameGroup.position.x + beamDir.x * stepDist;
+        const sz = kameGroup.position.z + beamDir.z * stepDist;
+        const th = WorldBuilder.getRenderedTerrainHeight(sx, sz);
+        const overWater = th < WorldBuilder.waterY;
+        const surfaceY = overWater ? WorldBuilder.waterY + 0.35 : th + 0.65;
+        const clearance = kameGroup.position.y - th;
+
+        // Direct hillside/mountain pierce -> massive terminal explosion!
+        if (kameGroup.position.y <= th + 2.2) {
+          const hitPos = new THREE.Vector3(sx, th + 1.0, sz);
+          ks.impactPoint = hitPos;
+          ks.impactDist = stepDist;
+          ks.beamTerrainBlocked = true;
+          spawnExplosionBlast(hitPos, 1.65 * scaleMul, isUltra, overWater, beamDir);
+          WorldBuilder.spawnScorchCrater(sx, sz, 6.8 * scaleMul, scene, isUltra);
+          Sound.playKameTrailExplosion(1.15, true);
+          gameState.cameraShake = Math.max(gameState.cameraShake, isUltra ? 0.65 : 0.45);
+          break;
+        }
+
+        // Low/medium altitude corridor -> earth trench explosions & shockwaves under beam!
+        if (clearance <= 26 * scaleMul) {
+          const trailPos = new THREE.Vector3(sx, surfaceY, sz);
+          if (!ks.impactPoint) ks.impactPoint = trailPos.clone();
+          const proximityScale = THREE.MathUtils.clamp(1.25 - clearance / (28 * scaleMul), 0.55, 1.25);
+          spawnExplosionBlast(trailPos, proximityScale * scaleMul, isUltra, overWater, beamDir);
+          if (!overWater) {
+            WorldBuilder.spawnScorchCrater(sx, sz, 4.4 * scaleMul * proximityScale, scene, isUltra);
+          }
+          if (ks.nextTrailIdx % 2 === 1) {
+            Sound.playKameTrailExplosion(0.75 * proximityScale, false);
+          }
+        }
+      }
+
+      const effectiveReach = ks.impactDist ? Math.min(beamFrontDist, ks.impactDist + 6) : beamFrontDist;
+
+      // 1b. Hit Rival Enemy ("Prabowo") if caught inside the Kamehameha beam!
+      const hitEnemy = EnemySystem.checkBeamHit(
+        kameGroup.position,
+        beamDir,
+        effectiveReach,
+        5.8 * scaleMul,
+        isUltra ? 120 : 85,
+        enemyCombatHooks
+      );
+      if (hitEnemy) {
+        spawnExplosionBlast(new THREE.Vector3(EnemySystem.pos.x, EnemySystem.pos.y + 1.8, EnemySystem.pos.z), 1.45 * scaleMul, isUltra, false, beamDir);
+      }
+
+      // 2. Shatter Boulders & Crates in the advancing Kamehameha corridor
+      const objCorridorWidth = 5.2 * scaleMul;
+      let hitAnyNewObject = false;
+      WorldBuilder.destructibles.forEach(d => {
+        if (d.destroyed) return;
+        const toObj = d.pos.clone().sub(kameGroup.position);
+        const proj = toObj.dot(beamDir);
+        if (proj >= -2 && proj <= effectiveReach + 4) {
+          const closest = kameGroup.position.clone().addScaledVector(beamDir, proj);
+          const perpDist = closest.distanceTo(d.pos);
+          if (perpDist <= d.radius + objCorridorWidth) {
+            WorldBuilder.shatterDestructible(d, scene, beamDir);
+            spawnExplosionBlast(d.pos, 1.38 * scaleMul, isUltra, false, beamDir);
+            ks.destroyedObjects++;
+            hitAnyNewObject = true;
+            gameState.cameraShake = Math.max(gameState.cameraShake, isUltra ? 0.55 : 0.36);
+          }
+        }
+      });
+
+      // 3. Blast Forest & Sakura Trees passed through by the Kamehameha beam
+      const treeCorridorWidth = 5.5 * scaleMul;
+      let hitAnyTree = false;
+      for (let i = 0; i < WorldBuilder.trees.length; i++) {
+        const t = WorldBuilder.trees[i];
+        if (t.blasted) continue;
+        const dx = t.pos.x - kameGroup.position.x;
+        const dz = t.pos.z - kameGroup.position.z;
+        const proj = dx * beamDir.x + dz * beamDir.z;
+        if (proj >= 2 && proj <= effectiveReach + 3) {
+          const cx = kameGroup.position.x + beamDir.x * proj;
+          const cz = kameGroup.position.z + beamDir.z * proj;
+          const horizDist = Math.hypot(t.pos.x - cx, t.pos.z - cz);
+          const vertDist = Math.abs(kameGroup.position.y - t.pos.y);
+          if (horizDist <= t.radius + treeCorridorWidth && vertDist <= 15 * scaleMul) {
+            WorldBuilder.blastTree(t, scene, beamDir);
+            spawnExplosionBlast(t.pos, 1.12 * scaleMul, isUltra, false, beamDir);
+            ks.destroyedTrees++;
+            hitAnyTree = true;
+          }
+        }
+      }
+
+      if (hitAnyNewObject) {
+        Sound.playBoulderDestroy();
+      } else if (hitAnyTree) {
+        Sound.playKameTrailExplosion(0.85, true);
+      }
+
+      if (!ks.toastSent && (ks.destroyedObjects + ks.destroyedTrees) > 0 && ks.nextTrailIdx >= 2) {
+        ks.toastSent = true;
+        if (ks.destroyedObjects > 0 && ks.destroyedTrees > 0) {
+          showToast(`💥 Kamehameha Menghancurkan ${ks.destroyedObjects} Penghalang & ${ks.destroyedTrees} Pohon!`);
+        } else if (ks.destroyedObjects > 0) {
+          showToast(`💥 ${ks.destroyedObjects} Penghalang Hancur Lebur Terkena Kamehameha!`);
+        } else {
+          showToast(`💥 ${ks.destroyedTrees} Pohon Luluh Lantak Dilewati Kamehameha!`);
+        }
+      }
+
+      // 4. Ongoing multi-wave fireballs, aftershock explosions & embers along devastated beam path
+      const reachLimit = ks.impactDist ? Math.min(BEAM_LEN, ks.impactDist) : 118;
+      if (ks.aftershockSteps && ks.nextAftershockIdx < ks.aftershockSteps.length) {
+        const triggerProgress = 0.22 + ks.nextAftershockIdx * 0.13;
+        if (ks.blastProg >= triggerProgress) {
+          const adist = Math.min(reachLimit, ks.aftershockSteps[ks.nextAftershockIdx]);
+          ks.nextAftershockIdx++;
+          const ax = kameGroup.position.x + beamDir.x * adist;
+          const az = kameGroup.position.z + beamDir.z * adist;
+          const ath = WorldBuilder.getRenderedTerrainHeight(ax, az);
+          if (kameGroup.position.y - ath <= 28 * scaleMul) {
+            const overW = ath < WorldBuilder.waterY;
+            const apos = new THREE.Vector3(ax, (overW ? WorldBuilder.waterY : ath) + 0.75, az);
+            spawnExplosionBlast(apos, 1.18 * scaleMul, isUltra, overW, beamDir);
+            Sound.playKameTrailExplosion(0.7, false);
+          }
+        }
+      }
+
+      ks.wakeTimer += dt;
+      if (ks.wakeTimer > 0.065) {
+        ks.wakeTimer = 0;
+        const randDist = 10 + Math.random() * Math.max(12, Math.min(effectiveReach, 115));
+        const wx = kameGroup.position.x + beamDir.x * randDist;
+        const wz = kameGroup.position.z + beamDir.z * randDist;
+        const wth = WorldBuilder.getRenderedTerrainHeight(wx, wz);
+        if (kameGroup.position.y - wth < 24 * scaleMul) {
+          const overW = wth < WorldBuilder.waterY;
+          const wy = (overW ? WorldBuilder.waterY : wth) + 0.5;
+          spawnParticle(
+            new THREE.Vector3(wx, wy, wz),
+            overW ? 0xc8f6ff : (Math.random() < 0.35 ? 0x26201d : (Math.random() < 0.5 ? 0xff6d00 : 0xffb703)),
+            (0.75 + Math.random() * 0.65) * scaleMul,
+            0.72,
+            10 + Math.random() * 14,
+            beamDir.x * 12 + (Math.random() - 0.5) * 14,
+            beamDir.z * 12 + (Math.random() - 0.5) * 14
+          );
+        }
+      }
+    }
+
+    function updateKamehameha(dt) {
+      if (kamePhase === 'NONE' || !kameState) return;
+      if (gameState.shenron.active) {
+        finishKamehameha();
+        return;
+      }
+
+      const ks = kameState;
+      const elapsedMs = performance.now() - ks.startTime;
+      const scaleMul = ks.scaleMul;
+      ks.pulseBoost = damp(ks.pulseBoost, 0, 12, dt);
+
+      if (elapsedMs < ks.chargeMs) {
+        kamePhase = 'CHARGE';
+        syncKameGroupTransform();
+        const p = THREE.MathUtils.clamp(elapsedMs / ks.chargeMs, 0, 1);
+        ks.chargeProg = p;
+
+        // Syllable pulse cues ("Kaaa - Meee - Haaa - Meee")
+        if (ks.syllablesMs && ks.nextSyllable < ks.syllablesMs.length && elapsedMs >= ks.syllablesMs[ks.nextSyllable]) {
+          ks.nextSyllable++;
+          ks.pulseBoost = 0.36;
+          spawnShockwaveRing(kameGroup.position.clone(), ks.isUltra ? 0xffe066 : 0x72efdd, 3.6 * scaleMul, 0.34, 0);
+        }
+
+        // Smooth expansion + anticipation squeeze right before blast release
+        const squeeze = p > 0.93 ? 1 - ((p - 0.93) / 0.07) * 0.16 : 1;
+        const sphereBase = (0.24 + p * 1.24) * squeeze + ks.pulseBoost * 0.45;
+        const flicker = Math.sin(animTime * (28 + p * 36)) * (0.04 + 0.08 * p);
+        kiSphere.scale.setScalar(Math.max(0.2, (sphereBase + flicker) * scaleMul));
+        kiSphere.material.opacity = 0.90 + 0.08 * p;
+        kiCoreGlow.material.opacity = 0.35 + 0.32 * p;
+        kameLight.intensity = 2.0 + 3.2 * p + ks.pulseBoost * 2.5;
+
+        // Swirling Ki sparks pulled into Goku's cupped hands
+        if (Math.random() < 0.45 + p * 0.45) {
+          const offset = new THREE.Vector3((Math.random() - 0.5) * 4.4, (Math.random() - 0.5) * 3.2, (Math.random() - 0.5) * 4.4);
+          spawnParticle(
+            kameGroup.position.clone().add(offset),
+            ks.isUltra ? 0xffe066 : 0x72efdd,
+            (0.30 + p * 0.16) * scaleMul,
+            0.26,
+            0.6,
+            -offset.x * 3.4,
+            -offset.z * 3.4
+          );
+        }
+        return;
+      }
+
+      if (!ks.blastTriggered) {
+        ks.blastTriggered = true;
+        triggerKameBlastImpact(ks);
+      }
+
+      syncKameGroupTransform();
+      const blastElapsed = elapsedMs - ks.chargeMs;
+      const bp = THREE.MathUtils.clamp(blastElapsed / ks.blastMs, 0, 1);
+      ks.blastProg = bp;
+
+      // Traveling path destruction sweep across boulders, trees & terrain
+      const sweepFrontDist = THREE.MathUtils.clamp((blastElapsed / 420) * BEAM_LEN + 10, 10, BEAM_LEN);
+      if (bp < 0.88) {
+        sweepKamePathDestruction(ks, sweepFrontDist, dt);
+      }
+
+      // Mid-blast deep sub-bass climax surge (~1.12s after launch = 5.50s in MP3)
+      if (!ks.climaxTriggered && blastElapsed >= ks.climaxMs) {
+        ks.climaxTriggered = true;
+        ks.pulseBoost = 0.44;
+        gameState.cameraShake = Math.max(gameState.cameraShake, ks.isUltra ? 0.52 : 0.36);
+        const climaxTargets = [28, 56, 86];
+        climaxTargets.forEach((d, idx) => {
+          if (!ks.beamDir || (ks.impactDist && d > ks.impactDist + 6)) return;
+          const cx = kameGroup.position.x + ks.beamDir.x * d;
+          const cz = kameGroup.position.z + ks.beamDir.z * d;
+          const cth = WorldBuilder.getRenderedTerrainHeight(cx, cz);
+          if (kameGroup.position.y - cth <= 30 * scaleMul || idx === 0) {
+            const overW = cth < WorldBuilder.waterY;
+            const cpos = new THREE.Vector3(cx, Math.max(WorldBuilder.waterY, cth) + 0.9, cz);
+            spawnExplosionBlast(cpos, (1.45 + idx * 0.25) * scaleMul, ks.isUltra, overW, ks.beamDir);
+            if (!overW) WorldBuilder.spawnScorchCrater(cx, cz, 6.2 * scaleMul, scene, ks.isUltra);
+          }
+        });
+        Sound.playKameTrailExplosion(1.15, true);
+      }
+
+      const extendZ = THREE.MathUtils.clamp(blastElapsed / 125, 0.08, 1.0);
+      const tailFade = bp > 0.82 ? Math.max(0, 1 - (bp - 0.82) / 0.18) : 1.0;
+      const pulse = 1.0 + 0.11 * Math.sin(animTime * 44) + ks.pulseBoost * 0.45;
+      const radScale = scaleMul * pulse * (0.12 + 0.88 * tailFade);
+
+      kiBeamCore.scale.set(radScale, radScale, extendZ);
+      kiBeamOuter.scale.set(radScale * 1.05, radScale * 1.05, extendZ);
+      kiBeamCore.material.opacity = 0.95 * tailFade;
+      kiBeamOuter.material.opacity = 0.62 * tailFade;
+      kiSphere.scale.setScalar((1.05 + 0.12 * Math.sin(animTime * 38)) * scaleMul * (0.2 + 0.8 * tailFade));
+      kiSphere.material.opacity = 0.92 * tailFade;
+      kiCoreGlow.material.opacity = 0.45 * tailFade;
+      kameLight.intensity = 3.8 * tailFade;
+
+      beamPulseRings.forEach(r => {
+        r.offset = (r.offset + dt * 2.5) % 1;
+        r.mesh.position.z = r.offset * BEAM_LEN * extendZ;
+        const s = (0.7 + r.offset * 0.9) * (ks.isUltra ? 2.1 : 1.0) * (0.25 + 0.75 * tailFade);
+        r.mesh.scale.setScalar(s);
+        r.mesh.material.opacity = 0.82 * tailFade;
+      });
+
+      if (bp >= 1) {
+        finishKamehameha();
+      }
+    }
+
+    function fireKamehameha() {
+      if (!gameState.started || kamePhase !== 'NONE' || gameState.shenron.active) return;
+
+      const isUltra = gameState.wishUltraKame || gameState.wishSuperAura;
+      const kiCost = isUltra ? 0 : 35;
+      if (gameState.ki < kiCost) {
+        showToast('⚡ Energi Ki belum cukup! Tunggu mengisi atau lewati Cincin Langit.');
+        return;
+      }
+      gameState.ki = Math.max(0, gameState.ki - kiCost);
+
+      kamePhase = 'CHARGE';
+      const timings = Sound.playKamehameha(isUltra) || { chargeMs: 1440, blastMs: 1450 };
+      showToast(isUltra ? '💥 SUPER KAAA... MEEE... HAAA... MEEE... HAAAAA!!!' : '💥 KAAA... MEEE... HAAA... MEEE... HAAAAA!!!');
+
+      const scaleMul = isUltra ? 2.2 : 1.0;
+      kameState = {
+        startTime: performance.now(),
+        chargeMs: timings.chargeMs,
+        blastMs: timings.blastMs,
+        syllablesMs: timings.syllablesMs || null,
+        climaxMs: timings.climaxMs || Math.round(timings.blastMs * 0.42),
+        nextSyllable: 0,
+        chargeProg: 0,
+        pulseBoost: 0,
+        blastTriggered: false,
+        climaxTriggered: false,
+        impactPoint: null,
+        isUltra,
+        scaleMul
+      };
+
+      kiSphere.visible = true;
+      kiSphere.scale.setScalar(0.24 * scaleMul);
+      kiBeamCore.visible = false;
+      kiBeamOuter.visible = false;
+      beamPulseRings.forEach(r => r.mesh.visible = false);
+      kameLight.intensity = 2.2;
+
+      // Color tint for Ultra Kamehameha
+      kiBeamOuter.material.color.setHex(isUltra ? 0x22eeff : 0x00b8ff);
+      kiCoreGlow.material.color.setHex(isUltra ? 0xffe066 : 0x00b4ff);
+      syncKameGroupTransform();
+    }
+
+    Sound.onCustomKameLoaded = (info) => {
+      const btn = document.getElementById('kame-audio-btn');
+      if (btn && info) {
+        btn.innerText = '🎵 Kame MP3';
+        btn.title = `Audio aktif: ${info.name} (Charge ${(info.chargeSec || 1.4).toFixed(2)}s, Total ${(info.duration || 3).toFixed(2)}s)`;
+      }
+    };
+
+    // Custom Kamehameha MP3/WAV File Picker Listener
+    const kameAudioInput = document.getElementById('kame-audio-input');
+    if (kameAudioInput) {
+      kameAudioInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const buf = await file.arrayBuffer();
+          const info = await Sound.loadCustomKameFromArrayBuffer(buf, file.name);
+          if (file.size < 3.5 * 1024 * 1024) {
+            const reader = new FileReader();
+            reader.onload = () => {
+              try {
+                localStorage.setItem('goku_kame_audio_custom_b64', reader.result);
+                localStorage.setItem('goku_kame_audio_custom_name', file.name);
+              } catch (err) {}
+            };
+            reader.readAsDataURL(file);
+          }
+          document.getElementById('kame-audio-btn').innerText = '🎵 Audio Aktif!';
+          showToast(`🔊 Audio Kamehameha dimuat: ${file.name} (${info.duration.toFixed(1)}s) — Tekan [K] untuk mencoba!`);
+        } catch (err) {
+          showToast('⚠️ Format audio tidak didukung oleh browser.');
+        }
+      });
+    }
+
+    let greetingTimer = null;
+    function playGreeting() {
+      if (!gameState.started || kamePhase !== 'NONE') return;
+      isGreetingPlaying = true;
+      greetingStartTime = performance.now();
+      Sound.playOssu();
+      showToast("👋 'Ossu! Ora Goku!' (Halo, Aku Son Goku!)");
+      clearTimeout(greetingTimer);
+      greetingTimer = setTimeout(() => { isGreetingPlaying = false; }, 1680);
+    }
+
+    function showToast(text) {
+      const toast = document.getElementById('toast-msg');
+      toast.innerHTML = text;
+      toast.classList.add('show');
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => { toast.classList.remove('show'); }, 2900);
+    }
+
+    /* =====================================================================
+       DRAGON BALL COLLECTION & SHENRON SUMMONING
+       ===================================================================== */
+    function checkWorldPickups() {
+      // 1. Dragon Balls
+      for (let i = 0; i < WorldBuilder.dragonBalls.length; i++) {
+        const ball = WorldBuilder.dragonBalls[i];
+        if (!ball.collected && !ball.stolenByEnemy) {
+          const dist = player.pos.distanceTo(ball.mesh.position);
+          if (dist < 4.8) {
+            ball.collected = true;
+            ball.mesh.visible = false;
+            if (!player.collectedBallIds.includes(ball.id)) {
+              player.collectedBallIds.push(ball.id);
+            }
+            player.collectedCount = player.collectedBallIds.length;
+            gameState.ki = 100;
+            Sound.playBallCollect(player.collectedCount);
+
+            syncDragonBallSlotUi(ball.id, true, false);
+
+            // Golden Celebration Burst
+            spawnShockwaveRing(ball.mesh.position, 0xffd166, 12, 0.75);
+            for (let p = 0; p < 16; p++) {
+              spawnParticle(ball.mesh.position, 0xffe066, 0.65, 0.85, 8 + Math.random() * 10, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);
+            }
+
+            showToast(`⭐ BOLA NAGA BINTANG ${ball.id} DITEMUKAN! (${player.collectedCount}/7)<br><small>${ball.name} · ${ball.region}</small>`);
+
+            if (player.collectedCount === 7 && !gameState.shenron.active) {
+              setTimeout(summonShenron, 1300);
+            }
+          }
+        }
+      }
+
+      // 2. Sky Boost Rings (when flying or jumping through)
+      for (let i = 0; i < WorldBuilder.skyRings.length; i++) {
+        const ring = WorldBuilder.skyRings[i];
+        if (ring.cooldown <= 0 && player.pos.distanceTo(ring.pos) < ring.radius) {
+          ring.cooldown = 3.0;
+          gameState.ki = 100;
+          player.nimbusBoostTimer = 2.4;
+          Sound.playSkyRingBoost();
+          spawnShockwaveRing(ring.pos, 0x00e5ff, 14, 0.6);
+          showToast('💨 BOOST CINCIN LANGIT! Energi Ki Penuh!');
+        }
+      }
+    }
+
+    function summonShenron() {
+      gameState.shenron.active = true;
+      gameState.shenron.modalShown = false;
+      gameState.shenron.timer = 0;
+      gameState.cameraShake = 0.45;
+
+      Sound.playShenronSummon();
+
+      // Spawn Shenron gracefully ahead of Goku's current gaze!
+      const forward = new THREE.Vector3(Math.sin(player.rotY), 0, Math.cos(player.rotY)).normalize();
+      const sx = player.pos.x + forward.x * 42;
+      const sz = player.pos.z + forward.z * 42;
+      const sy = Math.max(WorldBuilder.waterY + 1, WorldBuilder.getTerrainHeight(sx, sz));
+
+      WorldBuilder.shenronGroup.position.set(sx, sy, sz);
+      WorldBuilder.shenronGroup.lookAt(player.pos.x, sy, player.pos.z);
+      WorldBuilder.shenronGroup.visible = true;
+
+      showToast('⚡ LANGIT MENGGELAP... KELUARLAH DEWA NAGA SHENRON!');
+    }
+
+    function grantWish(wishType) {
+      document.getElementById('shenron-modal').style.display = 'none';
+      Sound.playWishGranted();
+
+      const wishPill = document.getElementById('wish-pill');
+      wishPill.classList.add('active');
+
+      if (wishType === 'aura') {
+        gameState.wishSuperAura = true;
+        wishPill.innerText = '⚡ AURA DEWA';
+        showToast('✨ PERMOHONAN DIKABULKAN! Aura Emas & Kekuatan Super Aktif!');
+      } else if (wishType === 'kame') {
+        gameState.wishUltraKame = true;
+        wishPill.innerText = '💥 ULTRA KAMEHAMEHA';
+        showToast('💥 PERMOHONAN DIKABULKAN! Kamehameha Ultra Raksasa Terbuka!');
+      } else {
+        gameState.wishInfiniteNimbus = true;
+        wishPill.innerText = '🐉 SAYAP BEBAS';
+        scatterBallsAgain(true);
+        showToast('🐉 PERMOHONAN DIKABULKAN! Kecepatan Awan Abadi & 7 Bola Naga Baru Tersebar!');
+      }
+
+      gameState.ki = 100;
+      gameState.shenron.active = false;
+      WorldBuilder.shenronGroup.visible = false;
+      document.getElementById('scatter-btn').classList.add('visible');
+
+      // Fireworks around Goku
+      for (let i = 0; i < 32; i++) {
+        spawnParticle(
+          new THREE.Vector3(player.pos.x, player.pos.y + 3, player.pos.z),
+          i % 2 === 0 ? 0xffe066 : 0x72efdd,
+          0.9,
+          1.35,
+          12 + Math.random() * 14,
+          (Math.random() - 0.5) * 24,
+          (Math.random() - 0.5) * 24
+        );
+      }
+
+      if (!player.isNimbus) toggleNimbus();
+      else Sound.setBgmMode('nimbus');
+    }
+
+    function scatterBallsAgain(silent = false) {
+      WorldBuilder.scatterDragonBallsAgain();
+      WorldBuilder.dragonBalls.forEach(b => { b.stolenByEnemy = false; });
+      player.collectedBallIds = [];
+      player.collectedCount = 0;
+      for (let i = 1; i <= 7; i++) {
+        syncDragonBallSlotUi(i, false, false);
+      }
+      EnemySystem.reset(WorldBuilder);
+      if (!silent) {
+        Sound.playBallCollect(1);
+        showToast('🔄 7 Bola Naga Baru telah disebar ke seluruh penjuru Gunung Paozu!');
+      }
+    }
+
+    /* =====================================================================
+       2D DRAGON RADAR (REAL-TIME ZOOM + DISTANCE + PULSING BLIPS)
+       ===================================================================== */
+    const radarCanvas = document.getElementById('radar-canvas');
+    const rCtx = radarCanvas.getContext('2d');
+    let radarSweepAngle = 0;
+    let radarPingTimer = 0;
+
+    function drawRadar(dt) {
+      radarSweepAngle += dt * 3.4;
+      const nearest = getNearestDragonBall();
+      const radarReadout = document.getElementById('radar-readout');
+
+      if (nearest) {
+        const pingInterval = nearest.dist < 55 ? 0.95 : (nearest.dist < 160 ? 1.5 : 2.3);
+        radarPingTimer += dt;
+        if (radarPingTimer >= pingInterval && gameState.started && !gameState.shenron.active) {
+          radarPingTimer = 0;
+          Sound.playRadarBeep(nearest.dist < 55);
+        }
+        radarReadout.innerText = `🎯 ${nearest.ball.id}★ · ${Math.round(nearest.dist)} m`;
+      } else {
+        radarReadout.innerText = '🐉 7 / 7 LENGKAP!';
+      }
+
+      const w = radarCanvas.width;
+      const h = radarCanvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const r = w / 2 - 4;
+
+      rCtx.clearRect(0, 0, w, h);
+      rCtx.save();
+      rCtx.beginPath();
+      rCtx.arc(cx, cy, r, 0, Math.PI * 2);
+      rCtx.fillStyle = '#062615';
+      rCtx.fill();
+      rCtx.clip();
+
+      // Grid Rings & Crosshairs
+      rCtx.strokeStyle = 'rgba(50, 210, 100, 0.32)';
+      rCtx.lineWidth = 1;
+      [0.33, 0.66, 0.95].forEach(f => {
+        rCtx.beginPath();
+        rCtx.arc(cx, cy, r * f, 0, Math.PI * 2);
+        rCtx.stroke();
+      });
+      rCtx.beginPath();
+      rCtx.moveTo(cx, 0); rCtx.lineTo(cx, h);
+      rCtx.moveTo(0, cy); rCtx.lineTo(w, cy);
+      rCtx.stroke();
+
+      // Rotating Sweep Wedge
+      rCtx.beginPath();
+      rCtx.moveTo(cx, cy);
+      rCtx.arc(cx, cy, r, radarSweepAngle, radarSweepAngle + 0.55);
+      rCtx.closePath();
+      const sweepGrad = rCtx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      sweepGrad.addColorStop(0, 'rgba(110, 255, 160, 0.48)');
+      sweepGrad.addColorStop(1, 'rgba(50, 220, 100, 0.0)');
+      rCtx.fillStyle = sweepGrad;
+      rCtx.fill();
+
+      // Goku Facing Arrow at Center
+      rCtx.save();
+      rCtx.translate(cx, cy);
+      rCtx.rotate(-player.rotY + camYaw + Math.PI);
+      rCtx.fillStyle = '#ffe066';
+      rCtx.beginPath();
+      rCtx.moveTo(0, -6.5);
+      rCtx.lineTo(4.5, 5.5);
+      rCtx.lineTo(-4.5, 5.5);
+      rCtx.closePath();
+      rCtx.fill();
+      rCtx.restore();
+
+      // Plot Uncollected Dragon Balls (clamped cleanly to radar rim if outside current zoom!)
+      const radarRange = gameState.radarRanges[gameState.radarZoomIdx];
+      const cosA = Math.cos(camYaw);
+      const sinA = Math.sin(camYaw);
+
+      WorldBuilder.dragonBalls.forEach(ball => {
+        if (ball.collected || ball.stolenByEnemy) return;
+        const dx = ball.x - player.pos.x;
+        const dz = ball.z - player.pos.z;
+
+        const rx = dx * cosA - dz * sinA;
+        const rz = dx * sinA + dz * cosA;
+        const dist2D = Math.hypot(rx, rz);
+        const clampedRatio = Math.min(1, dist2D / radarRange);
+        const angle = Math.atan2(rz, rx);
+
+        const px = cx + Math.cos(angle) * clampedRatio * (r * 0.88);
+        const py = cy + Math.sin(angle) * clampedRatio * (r * 0.88);
+
+        const blink = (Math.sin(performance.now() * 0.008 + ball.id) + 1) / 2;
+        const ballSize = dist2D > radarRange ? (2.6 + blink * 1.4) : (3.4 + blink * 2.2);
+
+        rCtx.beginPath();
+        rCtx.arc(px, py, ballSize, 0, Math.PI * 2);
+        rCtx.fillStyle = `rgba(255, 215, 0, ${0.68 + blink * 0.32})`;
+        rCtx.fill();
+        rCtx.strokeStyle = '#ffffff';
+        rCtx.lineWidth = 1;
+        rCtx.stroke();
+      });
+
+      // Plot Prabowo Rival Marker on Dragon Radar (crimson diamond)
+      if (EnemySystem.group && EnemySystem.group.visible && EnemySystem.state !== 'COOLDOWN') {
+        const edx = EnemySystem.pos.x - player.pos.x;
+        const edz = EnemySystem.pos.z - player.pos.z;
+        const erx = edx * cosA - edz * sinA;
+        const erz = edx * sinA + edz * cosA;
+        const eDist = Math.hypot(erx, erz);
+        const eRatio = Math.min(1, eDist / radarRange);
+        const eAng = Math.atan2(erz, erx);
+        const ex = cx + Math.cos(eAng) * eRatio * (r * 0.88);
+        const ey = cy + Math.sin(eAng) * eRatio * (r * 0.88);
+        const sz = EnemySystem.stolenBallId ? 6.5 : 5.0;
+        rCtx.save();
+        rCtx.translate(ex, ey);
+        rCtx.rotate(Math.PI / 4);
+        rCtx.fillStyle = EnemySystem.stolenBallId ? '#ffd166' : '#ff3355';
+        rCtx.fillRect(-sz / 2, -sz / 2, sz, sz);
+        rCtx.strokeStyle = '#ffffff';
+        rCtx.lineWidth = 1.4;
+        rCtx.strokeRect(-sz / 2, -sz / 2, sz, sz);
+        rCtx.restore();
+      }
+
+      rCtx.restore();
+    }
+
+    /* =====================================================================
+       SMOOTH MATH HELPERS & MAIN OPEN-WORLD LOOP
+       ===================================================================== */
+    let lastTime = performance.now();
+    let animTime = 0;
+
+    function lerpAngle(a, b, t) {
+      let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (diff < -Math.PI) diff += Math.PI * 2;
+      return a + diff * t;
+    }
+
+    function dampFactor(sharpness, dt) {
+      return 1 - Math.exp(-sharpness * dt);
+    }
+
+    function damp(current, target, sharpness, dt) {
+      return THREE.MathUtils.lerp(current, target, dampFactor(sharpness, dt));
+    }
+
+    function shortestAngleDelta(from, to) {
+      return Math.atan2(Math.sin(to - from), Math.cos(to - from));
+    }
+
+    function updateNearestRegionLabel() {
+      let bestName = 'Gunung Paozu';
+      let bestD = Infinity;
+      for (let i = 0; i < WorldBuilder.landmarks.length; i++) {
+        const lm = WorldBuilder.landmarks[i];
+        const d = Math.hypot(player.pos.x - lm.x, player.pos.z - lm.z);
+        if (d < bestD) {
+          bestD = d;
+          bestName = `${lm.icon} ${lm.name}`;
+        }
+      }
+      document.getElementById('region-pill').innerText = bestD < 130 ? bestName : '🌿 Lembah Gunung Paozu';
+    }
+
+    const cameraLook = new THREE.Vector3(0, startY + 2.6, 26);
+    const cameraDesiredLook = new THREE.Vector3();
+    let regionUpdateTimer = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const now = performance.now();
+      const dt = Math.min((now - lastTime) / 1000, 0.08);
+      lastTime = now;
+      animTime += dt;
+
+      // Update World, Clouds, Shenron & Debris
+      WorldBuilder.updateWorld(dt, animTime, gameState.shenron);
+
+      // Combat timers & gentle passive HP regeneration when out of danger
+      if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+      if (player.comboResetTimer > 0) player.comboResetTimer = Math.max(0, player.comboResetTimer - dt);
+      player.isBlocking = gameState.started && keys.b && !player.isNimbus && kamePhase === 'NONE' && !gameState.shenron.active && player.meleeTimer <= 0;
+      if (player.meleeTimer > 0) {
+        player.meleeTimer = Math.max(0, player.meleeTimer - dt);
+        if (!player.meleeHitDone && player.meleeTimer <= player.meleeDuration * 0.56) {
+          player.meleeHitDone = true;
+          const hitDir = new THREE.Vector3(Math.sin(player.rotY), 0, Math.cos(player.rotY)).normalize();
+          const stepDmg = [18, 22, 34][player.meleeStep - 1] || 18;
+          const reach = player.meleeStep === 3 ? 6.4 : 5.4;
+          const landed = EnemySystem.checkMeleeHit(player.pos, reach, hitDir, stepDmg, player.meleeStep === 3, enemyCombatHooks);
+          if (player.meleeStep === 3) {
+            WorldBuilder.destructibles.forEach(d => {
+              if (!d.destroyed && player.pos.distanceTo(d.pos) < d.radius + 4.8) {
+                WorldBuilder.shatterDestructible(d, scene, hitDir);
+                Sound.playBoulderDestroy();
+              }
+            });
+          } else if (landed) {
+            gameState.ki = Math.min(100, gameState.ki + 6);
+          }
+        }
+      }
+      if (gameState.started && !gameState.shenron.active && player.invulnTimer <= 0 && player.hp < player.maxHp) {
+        player.hp = Math.min(player.maxHp, player.hp + dt * 3.5);
+      }
+
+      // Update Rival Enemy ("Prabowo - Pemburu Bola Naga")
+      EnemySystem.update(dt, animTime, {
+        player,
+        worldBuilder: WorldBuilder,
+        gameStarted: gameState.started,
+        shenronActive: gameState.shenron.active,
+        onToast: enemyCombatHooks.onToast,
+        onHitPlayer: enemyCombatHooks.onHitPlayer,
+        onBallRecovered: enemyCombatHooks.onBallRecovered,
+        onDefeated: enemyCombatHooks.onDefeated
+      });
+
+      // Update Shenron Sequence Timer
+      if (gameState.shenron.active) {
+        gameState.shenron.timer += dt;
+        if (gameState.shenron.timer > 3.6 && !gameState.shenron.modalShown) {
+          gameState.shenron.modalShown = true;
+          document.getElementById('shenron-modal').style.display = 'flex';
+        }
+      }
+
+      // Smooth Fog & Directional Lighting Transitions (Day <-> Shenron Storm)
+      const storm = WorldBuilder.skyMat ? WorldBuilder.skyMat.uniforms.stormBlend.value : 0;
+      scene.fog.color.setHex(CONFIG.fogColorDay).lerp(new THREE.Color(CONFIG.fogColorStorm), storm);
+      scene.fog.density = THREE.MathUtils.lerp(0.00105, 0.0022, storm);
+      sunLight.color.setHex(0xfff5cf).lerp(new THREE.Color(0xffc94d), storm);
+      sunLight.intensity = THREE.MathUtils.lerp(1.32, 0.72, storm);
+      hemiLight.intensity = THREE.MathUtils.lerp(0.92, 0.55, storm);
+
+      // Keep crisp sun shadows centered around Goku!
+      sunLight.position.set(player.pos.x + 140, player.pos.y + 230, player.pos.z + 110);
+      sunLight.target.position.copy(player.pos);
+      sunLight.target.updateMatrixWorld();
+
+      // Ki Regeneration
+      const kiRate = (gameState.wishSuperAura || gameState.wishUltraKame) ? 55 : 22;
+      if (kamePhase === 'NONE') {
+        gameState.ki = Math.min(100, gameState.ki + dt * kiRate);
+      }
+      document.getElementById('ki-fill').style.width = `${gameState.ki}%`;
+      document.getElementById('ki-text').innerText = `${Math.round(gameState.ki)}%`;
+
+      // Player Movement Input (360° camera-relative!)
+      let moveX = 0, moveZ = 0;
+      if (gameState.started && !gameState.shenron.active && kamePhase === 'NONE') {
+        if (keys.a) moveX -= 1;
+        if (keys.d) moveX += 1;
+        if (keys.w) moveZ += 1;
+        if (keys.s) moveZ -= 1;
+      }
+
+      const inputLen = Math.hypot(moveX, moveZ);
+      if (inputLen > 0) {
+        moveX /= inputLen;
+        moveZ /= inputLen;
+      }
+
+      const forwardX = -Math.sin(camYaw);
+      const forwardZ = -Math.cos(camYaw);
+      const rightX = Math.cos(camYaw);
+      const rightZ = -Math.sin(camYaw);
+
+      const dirX = rightX * moveX + forwardX * moveZ;
+      const dirZ = rightZ * moveX + forwardZ * moveZ;
+
+      const prevRotY = player.rotY;
+      player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
+      player.coyoteTimer = player.isGrounded ? 0.14 : Math.max(0, player.coyoteTimer - dt);
+      player.landSquash = Math.max(0, player.landSquash - dt);
+      player.nimbusBoostTimer = Math.max(0, player.nimbusBoostTimer - dt);
+
+      const wishSpeedMul = gameState.wishSuperAura ? 1.45 : 1.0;
+      const nimbusWishMul = (gameState.wishInfiniteNimbus || gameState.wishSuperAura) ? 1.35 : 1.0;
+
+      /* --- NIMBUS SKY FLIGHT vs ON-FOOT OPEN WORLD PHYSICS --- */
+      if (gameState.started && !gameState.shenron.active) {
+        if (player.isNimbus) {
+          const boostActive = keys.shift || player.nimbusBoostTimer > 0;
+          const baseFly = boostActive ? CONFIG.nimbusBoostSpeed : CONFIG.nimbusFlySpeed;
+          const speed = baseFly * nimbusWishMul;
+
+          player.vel.x = damp(player.vel.x, dirX * speed, CONFIG.flightAcceleration, dt);
+          player.vel.z = damp(player.vel.z, dirZ * speed, CONFIG.flightAcceleration, dt);
+
+          if (keys.space) {
+            player.vel.y = damp(player.vel.y, 32 * nimbusWishMul, 5.5, dt);
+          } else if (keys.c) {
+            player.vel.y = damp(player.vel.y, -28 * nimbusWishMul, 5.5, dt);
+          } else {
+            player.vel.y = damp(player.vel.y, Math.sin(animTime * 2.8) * 1.4, 3.5, dt);
+          }
+
+          player.pos.addScaledVector(player.vel, dt);
+
+          const minFloor = Math.max(WorldBuilder.waterY + 1.8, WorldBuilder.getGroundHeight(player.pos.x, player.pos.z, player.pos.y) + 2.2);
+          if (player.pos.y < minFloor) {
+            player.pos.y = minFloor;
+            if (player.vel.y < 0) player.vel.y = 0;
+          }
+          if (player.pos.y > 420) {
+            player.pos.y = 420;
+            if (player.vel.y > 0) player.vel.y = 0;
+          }
+
+          if (Math.hypot(player.vel.x, player.vel.z) > 0.6 && kamePhase === 'NONE') {
+            const targetRot = Math.atan2(player.vel.x, player.vel.z);
+            player.rotY = lerpAngle(player.rotY, targetRot, dampFactor(9, dt));
+          }
+
+          // Nimbus visual tracking + golden trail
+          nimbusGroup.position.copy(player.pos);
+          nimbusGroup.position.y -= 0.45;
+          nimbusGroup.rotation.y = player.rotY;
+          nimbusPuffs.forEach(p => {
+            p.position.y = p.userData.by + Math.sin(animTime * 5.5 + p.userData.phase) * 0.14;
+          });
+          if (Math.random() < (boostActive ? 0.85 : 0.35)) {
+            spawnParticle(new THREE.Vector3(player.pos.x, player.pos.y - 0.5, player.pos.z), 0xffdd44, boostActive ? 0.8 : 0.55, 0.55, 1.2);
+          }
+        } else {
+          /* --- ON-FOOT, WADING & DEEP-WATER SWIMMING PHYSICS --- */
+          const terrainAndPlatY = WorldBuilder.getGroundHeight(player.pos.x, player.pos.z, player.pos.y);
+          const waterDepth = WorldBuilder.waterY - terrainAndPlatY;
+          player.waterDepth = waterDepth;
+          player.isWading = waterDepth > 0.08 && waterDepth < 1.35;
+          const deepWater = waterDepth >= 1.35;
+          const swimSurfaceY = WorldBuilder.waterY - 1.82;
+
+          const isWalk = keys.alt || player.walkToggle;
+          let targetMaxSpeed = (keys.shift ? CONFIG.sprintSpeed : (isWalk ? CONFIG.walkSpeed : CONFIG.runSpeed)) * wishSpeedMul;
+          if (deepWater) targetMaxSpeed = CONFIG.swimSpeed * wishSpeedMul;
+          else if (player.isWading) targetMaxSpeed *= 0.78;
+
+          const hasInput = inputLen > 0 && kamePhase === 'NONE';
+          const accel = deepWater
+            ? 5.2
+            : (player.isGrounded
+              ? (hasInput ? CONFIG.groundAcceleration : CONFIG.groundDeceleration)
+              : CONFIG.airAcceleration);
+
+          player.vel.x = damp(player.vel.x, dirX * targetMaxSpeed, accel, dt);
+          player.vel.z = damp(player.vel.z, dirZ * targetMaxSpeed, accel, dt);
+
+          // Jump (works on ground, wading, AND leaping out of water!)
+          if (player.jumpBuffer > 0 && (player.coyoteTimer > 0 || player.isSwimming) && kamePhase === 'NONE') {
+            Sound.playJump();
+            player.vel.y = gameState.wishSuperAura ? CONFIG.jumpSpeed * 1.18 : CONFIG.jumpSpeed;
+            player.isGrounded = false;
+            player.isSwimming = false;
+            player.coyoteTimer = 0;
+            player.jumpBuffer = 0;
+            if (player.isWading || deepWater) {
+              spawnShockwaveRing(new THREE.Vector3(player.pos.x, WorldBuilder.waterY + 0.05, player.pos.z), 0xb8f2ff, 5.5, 0.55);
+              spawnParticle(new THREE.Vector3(player.pos.x, WorldBuilder.waterY + 0.2, player.pos.z), 0xd8f8ff, 0.7, 0.5, 5.5);
+            } else {
+              spawnParticle(new THREE.Vector3(player.pos.x, player.pos.y + 0.05, player.pos.z), 0xe6dec3, 0.55, 0.4, 2.0);
+            }
+          }
+
+          if (deepWater && player.pos.y <= WorldBuilder.waterY - 0.55) {
+            // Buoyant deep-water swimming!
+            const wasSwim = player.isSwimming;
+            player.isSwimming = true;
+            player.isGrounded = false;
+            if (!wasSwim && player.vel.y < -6) {
+              Sound.playLand(Math.min(1.4, -player.vel.y / 20), 'water');
+              spawnShockwaveRing(new THREE.Vector3(player.pos.x, WorldBuilder.waterY + 0.05, player.pos.z), 0xb8f2ff, 8.5, 0.7);
+              for (let p = 0; p < 8; p++) {
+                spawnParticle(new THREE.Vector3(player.pos.x, WorldBuilder.waterY + 0.2, player.pos.z), 0xd8f8ff, 0.6, 0.55, 5 + Math.random() * 6, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+              }
+            }
+            const buoyancyVel = (swimSurfaceY - player.pos.y) * 9.5;
+            player.vel.y = damp(player.vel.y, buoyancyVel, 8, dt);
+            player.pos.addScaledVector(player.vel, dt);
+            if (player.pos.y < terrainAndPlatY + 0.1) {
+              player.pos.y = terrainAndPlatY + 0.1;
+              if (player.vel.y < 0) player.vel.y = 0;
+            }
+            if (player.isVaulting) {
+              player.isVaulting = false;
+              gokuWrapper.rotation.x = 0;
+            }
+          } else {
+            player.isSwimming = false;
+            player.vel.y -= CONFIG.gravity * dt;
+            player.pos.addScaledVector(player.vel, dt);
+
+            // Re-sample exact rendered height at updated (x, z) for zero foot-floating!
+            const exactFloor = WorldBuilder.getGroundHeight(player.pos.x, player.pos.z, player.pos.y);
+            if (player.pos.y <= exactFloor + 0.04) {
+              const impactSpeed = Math.max(0, -player.vel.y);
+              player.pos.y = exactFloor;
+              player.vel.y = 0;
+              player.isGrounded = true;
+
+              if (!player.wasGrounded && impactSpeed > 5.5) {
+                const surf = WorldBuilder.getSurfaceType(player.pos.x, player.pos.z, player.pos.y);
+                Sound.playLand(impactSpeed / 22, surf);
+                player.landSquash = 0.26;
+                if (surf === 'water' || player.isWading) {
+                  spawnShockwaveRing(new THREE.Vector3(player.pos.x, WorldBuilder.waterY + 0.05, player.pos.z), 0xb8f2ff, 6.5, 0.55);
+                  spawnParticle(new THREE.Vector3(player.pos.x, WorldBuilder.waterY + 0.15, player.pos.z), 0xd8f8ff, 0.72, 0.45, 4.5);
+                } else {
+                  spawnShockwaveRing(new THREE.Vector3(player.pos.x, exactFloor + 0.06, player.pos.z), 0xe6dec3, 3.8, 0.42);
+                  spawnParticle(new THREE.Vector3(player.pos.x, exactFloor + 0.08, player.pos.z), 0xe6dec3, 0.65, 0.42, 2.4);
+                }
+              }
+              if (player.isVaulting) {
+                player.isVaulting = false;
+                gokuWrapper.rotation.x = 0;
+              }
+            } else {
+              player.isGrounded = false;
+            }
+          }
+
+          if (Math.hypot(player.vel.x, player.vel.z) > 0.6 && kamePhase === 'NONE') {
+            const targetRot = Math.atan2(player.vel.x, player.vel.z);
+            player.rotY = lerpAngle(player.rotY, targetRot, dampFactor(CONFIG.turnSharpness, dt));
+          }
+
+          if (player.isVaulting) {
+            player.vaultSpin = Math.min(Math.PI * 2, player.vaultSpin + dt * 9.8);
+            gokuWrapper.rotation.x = player.vaultSpin;
+          } else {
+            gokuWrapper.rotation.x = damp(gokuWrapper.rotation.x, 0, 12, dt);
+          }
+        }
+
+        // Smooth Soft World Boundary Keep-In
+        const radialDist = Math.hypot(player.pos.x, player.pos.z);
+        if (radialDist > WorldBuilder.playableRadius) {
+          const clampRatio = WorldBuilder.playableRadius / radialDist;
+          player.pos.x *= clampRatio;
+          player.pos.z *= clampRatio;
+        }
+      }
+
+      player.turnDelta = shortestAngleDelta(prevRotY, player.rotY);
+      player.wasGrounded = player.isGrounded;
+      player.horizontalSpeed = Math.hypot(player.vel.x, player.vel.z);
+      if (isGreetingPlaying && (player.horizontalSpeed > 2.2 || !player.isGrounded)) {
+        isGreetingPlaying = false;
+      }
+      const moveSpeedRatio = THREE.MathUtils.clamp(player.horizontalSpeed / (player.isNimbus ? CONFIG.nimbusBoostSpeed : CONFIG.sprintSpeed), 0, 1);
+
+      // Compute forward slope under Goku for uphill/downhill lean
+      const groundNorm = WorldBuilder.getTerrainNormal(player.pos.x, player.pos.z);
+      const gFwdX = Math.sin(player.rotY);
+      const gFwdZ = Math.cos(player.rotY);
+      player.terrainSlope = -(gFwdX * groundNorm.x + gFwdZ * groundNorm.z);
+
+      // Select Active Animation State
+      let animState = 'IDLE';
+      if (kamePhase === 'CHARGE') animState = 'KAME_CHARGE';
+      else if (kamePhase === 'BLAST') animState = 'KAME_BLAST';
+      else if (player.meleeTimer > 0) animState = `MELEE_${player.meleeStep || 1}`;
+      else if (player.isBlocking) animState = 'GUARD';
+      else if (isGreetingPlaying) animState = 'OSSU';
+      else if (player.isNimbus) animState = 'NIMBUS';
+      else if (player.isSwimming) animState = 'SWIM';
+      else if (player.isVaulting) animState = 'VAULT';
+      else if (!player.isGrounded) animState = 'JUMP';
+      else if (player.horizontalSpeed > 0.75) animState = 'LOCOMOTION';
+
+      playerGroup.position.copy(player.pos);
+      playerGroup.rotation.y = player.rotY;
+
+      computeTargetPose(dt, moveSpeedRatio, animState);
+      updateSkeletonSmooth(dt, animState);
+
+      // Exact Foot-Plant Grounding: lock lowest shoe sole cleanly onto terrain / platform!
+      if (isSkeletonReady && gokuBones['bone_011'] && gokuBones['bone_015'] && !player.isNimbus && !player.isSwimming && !player.isVaulting && (player.isGrounded || kamePhase !== 'NONE')) {
+        if (!window._tmpFootR) {
+          window._tmpFootR = new THREE.Vector3();
+          window._tmpFootL = new THREE.Vector3();
+        }
+        gokuWrapper.position.y = 0;
+        playerGroup.updateMatrixWorld(true);
+        gokuBones['bone_011'].getWorldPosition(window._tmpFootR);
+        gokuBones['bone_015'].getWorldPosition(window._tmpFootL);
+        const minAnkleRelY = Math.min(window._tmpFootR.y, window._tmpFootL.y) - playerGroup.position.y;
+        // Slight sprint flight-phase lift only at high speed when passing mid-swing
+        const sprintFactor = THREE.MathUtils.clamp((player.horizontalSpeed - 22) / 16, 0, 1);
+        const flightLift = (animState === 'LOCOMOTION' && sprintFactor > 0.05)
+          ? Math.max(0, -Math.cos(walkPhase * Math.PI * 4)) * 0.14 * sprintFactor
+          : 0;
+        const exactOffset = 0.203 - minAnkleRelY + flightLift;
+        gokuOffsetY = damp(gokuOffsetY, exactOffset, 34, dt);
+        gokuWrapper.position.y = gokuOffsetY;
+      } else {
+        gokuOffsetY = damp(gokuOffsetY, targetWrapperY, 16, dt);
+        gokuWrapper.position.y = gokuOffsetY;
+      }
+
+      // Super Golden Aura Visual Effect
+      const showAura = gameState.wishSuperAura || (player.isNimbus && keys.shift) || kamePhase !== 'NONE';
+      const targetAuraOpacity = kamePhase !== 'NONE' ? 0.16 : (gameState.wishSuperAura ? 0.20 : (player.isNimbus && keys.shift ? 0.12 : 0.0));
+      auraShell.material.opacity = damp(auraShell.material.opacity, targetAuraOpacity, 10, dt);
+      auraShell.material.color.setHex(kamePhase !== 'NONE' ? 0x00d9ff : 0xffd166);
+      if (showAura) {
+        auraShell.scale.set(
+          0.85 + Math.sin(animTime * 22) * 0.06,
+          1.35 + Math.cos(animTime * 19) * 0.08,
+          0.85 + Math.sin(animTime * 22) * 0.06
+        );
+      }
+
+      // Update Kamehameha Timeline, Origin & Pulse Rings (frame-accurate audio sync)
+      updateKamehameha(dt);
+
+      // Update Particles, Explosion Fireballs & Shockwave Rings
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          scene.remove(p.mesh);
+          p.mesh.material.dispose();
+          particles.splice(i, 1);
+        } else {
+          p.mesh.position.x += p.vx * dt;
+          p.mesh.position.y += p.vy * dt;
+          p.mesh.position.z += p.vz * dt;
+          const r = p.life / p.maxLife;
+          p.mesh.scale.setScalar(r * p.scale);
+          p.mesh.material.opacity = r * 0.85;
+        }
+      }
+      for (let i = explosionFireballs.length - 1; i >= 0; i--) {
+        const fb = explosionFireballs[i];
+        fb.life -= dt;
+        if (fb.life <= 0) {
+          scene.remove(fb.mesh);
+          fb.mesh.material.dispose();
+          explosionFireballs.splice(i, 1);
+        } else {
+          const prog = 1 - fb.life / fb.maxLife;
+          const easeOut = 1 - Math.pow(1 - prog, 3);
+          const s = THREE.MathUtils.lerp(fb.startScale, fb.endScale, easeOut);
+          fb.mesh.scale.setScalar(s);
+          fb.mesh.material.opacity = fb.startOp * (1 - prog * prog);
+        }
+      }
+      for (let i = shockwaveRings.length - 1; i >= 0; i--) {
+        const sw = shockwaveRings[i];
+        sw.life -= dt;
+        if (sw.life <= 0) {
+          scene.remove(sw.mesh);
+          sw.mesh.material.dispose();
+          shockwaveRings.splice(i, 1);
+        } else {
+          const prog = 1 - sw.life / sw.maxLife;
+          sw.mesh.scale.setScalar(1 + prog * sw.maxScale);
+          sw.mesh.material.opacity = (1 - prog) * 0.85;
+        }
+      }
+
+      // Ground Contact Shadow (follows exact slope & fades cleanly with altitude)
+      const shadowFloor = WorldBuilder.getGroundHeight(player.pos.x, player.pos.z, player.pos.y + 1.0);
+      const overWater = shadowFloor < WorldBuilder.waterY;
+      const shadowSurfaceY = overWater ? (WorldBuilder.waterY + 0.03) : (shadowFloor + 0.04);
+      const heightAbove = Math.max(0, player.pos.y - shadowSurfaceY);
+      if (player.isSwimming) {
+        contactShadow.visible = false;
+      } else {
+        contactShadow.visible = true;
+        contactShadow.position.set(player.pos.x, shadowSurfaceY, player.pos.z);
+        if (overWater || shadowFloor > WorldBuilder.getRenderedTerrainHeight(player.pos.x, player.pos.z) + 0.2) {
+          contactShadow.quaternion.set(0, 0, 0, 1);
+        } else {
+          if (!window._shadowUpVec) window._shadowUpVec = new THREE.Vector3(0, 1, 0);
+          contactShadow.quaternion.setFromUnitVectors(window._shadowUpVec, groundNorm);
+        }
+        const shScale = THREE.MathUtils.clamp(1.0 - heightAbove * 0.025, 0.38, 1.0);
+        contactShadow.scale.setScalar(shScale);
+        contactShadowMat.opacity = overWater ? 0.28 : THREE.MathUtils.clamp(0.72 - heightAbove * 0.025, 0.14, 0.72);
+      }
+
+      // Update HUD Telemetry & Audio Ambience
+      player.altitude = Math.max(0, Math.round(player.pos.y));
+      if (gameState.started) {
+        document.getElementById('alt-text').innerText = player.altitude;
+        document.getElementById('spd-text').innerText = Math.round(player.horizontalSpeed * 3.2);
+        const hpPct = Math.round((player.hp / player.maxHp) * 100);
+        document.getElementById('hp-fill').style.width = `${hpPct}%`;
+        document.getElementById('hp-text').innerText = `${Math.round(player.hp)}/${player.maxHp}`;
+
+        // Rival Boss Duel HUD
+        const bossHud = document.getElementById('boss-hud');
+        const enemyHud = EnemySystem.getHudState(player.pos);
+        if (enemyHud.visible && !gameState.shenron.active) {
+          bossHud.classList.add('visible');
+          document.getElementById('boss-name-text').innerText = enemyHud.stolenBallId
+            ? `🔥 PRABOWO MENCURI BOLA ${enemyHud.stolenBallId}★!`
+            : `⚔️ PRABOWO · PEMBURU BOLA NAGA`;
+          document.getElementById('boss-status-tag').innerText = `${enemyHud.hp}/${enemyHud.maxHp} · ${enemyHud.dist} m`;
+          document.getElementById('boss-hp-fill').style.width = `${Math.max(0, (enemyHud.hp / enemyHud.maxHp) * 100)}%`;
+        } else {
+          bossHud.classList.remove('visible');
+        }
+        const surf = WorldBuilder.getSurfaceType(player.pos.x, player.pos.z, player.pos.y);
+        const modeEl = document.getElementById('mode-text');
+        if (player.isNimbus) {
+          modeEl.innerText = keys.shift ? 'KINTON TURBO' : 'AWAN KINTON';
+          modeEl.style.color = '#ffd166';
+        } else if (player.isSwimming) {
+          modeEl.innerText = 'BERENANG';
+          modeEl.style.color = '#48cae4';
+        } else if (player.isWading || surf === 'water') {
+          modeEl.innerText = 'AIR DANGKAL';
+          modeEl.style.color = '#72efdd';
+        } else {
+          modeEl.innerText = 'DI DARAT';
+          modeEl.style.color = '#a8e6cf';
+        }
+
+        regionUpdateTimer += dt;
+        if (regionUpdateTimer > 0.35) {
+          regionUpdateTimer = 0;
+          updateNearestRegionLabel();
+        }
+      }
+
+      Sound.update(player.horizontalSpeed, player.isNimbus, player.isNimbus && keys.shift, player.altitude);
+
+      if (gameState.started && !gameState.shenron.active) {
+        checkWorldPickups();
+      }
+      drawRadar(dt);
+
+      /* --- ULTRA-SMOOTH CINEMATIC CAMERA --- */
+      gameState.cameraShake = Math.max(0, gameState.cameraShake - dt * 1.4);
+      const shakeX = (Math.random() - 0.5) * gameState.cameraShake;
+      const shakeY = (Math.random() - 0.5) * gameState.cameraShake;
+
+      let targetFov = 60;
+      if (kamePhase === 'CHARGE') {
+        const cp = kameState ? kameState.chargeProg : 0.5;
+        targetFov = 58 - 7 * cp;
+      } else if (kamePhase === 'BLAST') {
+        targetFov = 72;
+      } else if (player.isNimbus && player.horizontalSpeed > 25) targetFov = keys.shift ? 74 : 67;
+      else if (player.horizontalSpeed > 28) targetFov = 65;
+
+      const nextFov = damp(camera.fov, targetFov, 6, dt);
+      if (Math.abs(nextFov - camera.fov) > 0.01) {
+        camera.fov = nextFov;
+        camera.updateProjectionMatrix();
+      }
+
+      if (!gameState.started) {
+        // Gentle Heroic Title Orbit around Kid Goku!
+        const orbitAng = animTime * 0.16;
+        const desiredCam = new THREE.Vector3(
+          player.pos.x + Math.sin(orbitAng) * 11.5,
+          player.pos.y + 4.8,
+          player.pos.z + Math.cos(orbitAng) * 11.5
+        );
+        camera.position.lerp(desiredCam, dampFactor(4, dt));
+        cameraLook.lerp(new THREE.Vector3(player.pos.x - 2.2, player.pos.y + 2.4, player.pos.z), dampFactor(5, dt));
+        camera.lookAt(cameraLook);
+      } else if (gameState.shenron.active) {
+        // Grand Low-Angle Cinematic Showcase framing Goku & Towering Shenron!
+        const sPos = WorldBuilder.shenronGroup.position;
+        const dirToShenron = new THREE.Vector3().subVectors(sPos, player.pos).normalize();
+        const sideOffset = new THREE.Vector3(-dirToShenron.z, 0, dirToShenron.x).multiplyScalar(14);
+        const desiredCam = new THREE.Vector3()
+          .copy(player.pos)
+          .addScaledVector(dirToShenron, -18)
+          .add(sideOffset);
+        desiredCam.y = Math.max(WorldBuilder.getGroundHeight(desiredCam.x, desiredCam.z) + 3.5, player.pos.y + 6.5);
+
+        camera.position.lerp(desiredCam, dampFactor(3.5, dt));
+        camera.position.x += shakeX;
+        camera.position.y += shakeY;
+        cameraDesiredLook.set(
+          THREE.MathUtils.lerp(player.pos.x, sPos.x, 0.65),
+          sPos.y + 24,
+          THREE.MathUtils.lerp(player.pos.z, sPos.z, 0.65)
+        );
+        cameraLook.lerp(cameraDesiredLook, dampFactor(4, dt));
+        camera.lookAt(cameraLook);
+      } else {
+        // Third-Person Open World Orbit Camera with Terrain Anti-Clip!
+        camDist = damp(camDist, camTargetDist, 9, dt);
+
+        // Subtle automatic camera alignment when moving without dragging mouse
+        if (!keys.mouseDragging && inputLen > 0.1 && Math.abs(moveX) > 0.4 && Math.abs(moveZ) < 0.3) {
+          camYaw -= moveX * dt * 0.45;
+        }
+
+        const effectiveYaw = kamePhase !== 'NONE' ? camYaw + 0.38 : camYaw;
+        const chargeZoom = kameState ? (0.94 - 0.16 * kameState.chargeProg) : 0.80;
+        const effectiveDist = kamePhase === 'CHARGE' ? camDist * chargeZoom : (kamePhase === 'BLAST' ? camDist * 1.12 : camDist);
+
+        const horizDist = Math.cos(camPitch) * effectiveDist;
+        const desiredX = player.pos.x + Math.sin(effectiveYaw) * horizDist + shakeX;
+        const desiredZ = player.pos.z + Math.cos(effectiveYaw) * horizDist;
+        let desiredY = player.pos.y + Math.sin(camPitch) * effectiveDist + 2.6 + shakeY;
+
+        const camGround = Math.max(WorldBuilder.waterY + 1.5, WorldBuilder.getTerrainHeight(desiredX, desiredZ) + 2.4);
+        if (desiredY < camGround) desiredY = camGround;
+
+        const camBlend = dampFactor(CONFIG.cameraSharpness, dt);
+        camera.position.x = THREE.MathUtils.lerp(camera.position.x, desiredX, camBlend);
+        camera.position.y = THREE.MathUtils.lerp(camera.position.y, desiredY, camBlend);
+        camera.position.z = THREE.MathUtils.lerp(camera.position.z, desiredZ, camBlend);
+
+        cameraDesiredLook.set(player.pos.x, player.pos.y + 2.5, player.pos.z);
+        cameraLook.lerp(cameraDesiredLook, dampFactor(14, dt));
+        camera.lookAt(cameraLook);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Boot Kid Goku & Start Open World Loop on next animation frame!
+    loadRiggedUserGoku();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
