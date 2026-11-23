@@ -1035,6 +1035,9 @@
   <script src="js/vfx_engine.js"></script>
   <script src="js/story_system.js"></script>
   <script src="js/asset_loader.js"></script>
+  <script src="js/save_system.js"></script>
+  <script src="js/guardian_system.js"></script>
+  <script src="js/npc_system.js"></script>
   <script src="world_builder.js"></script>
   <script src="enemy_system.js"></script>
 </head>
@@ -1145,8 +1148,8 @@
         <div><span class="key-badge">WASD</span>/<span class="key-badge">Panah</span> Jalan · <span class="key-badge">Shift</span> Sprint · <span class="key-badge">X</span> <b>Ki Dash</b></div>
         <div><span class="key-badge">Spasi</span> Lompat (<b>2x Salto</b>) · <span class="key-badge">C</span> Turun (Awan)</div>
         <div><span class="key-badge">F</span>/<span class="key-badge">Q</span> Awan Kinton · <span class="key-badge">E</span> Salto Nyoi-bo</div>
-        <div><span class="key-badge">J</span>/<span class="key-badge">Klik</span> <b>Kombo 4-Hit</b> · <span class="key-badge">B</span> Tangkis · <span class="key-badge">K</span> <b>Kamehameha!</b></div>
-        <div><span class="key-badge">G</span> Ossu · <span class="key-badge">R</span> Pindai · <span class="key-badge">Drag Mouse</span> Kamera · <span class="key-badge">H</span> Tutup</div>
+        <div><span class="key-badge">J</span>/<span class="key-badge">Klik</span> <b>Kombo 4-Hit</b> · <span class="key-badge">B</span> Tangkis / <b>Parry</b> · <span class="key-badge">K</span> <b>Kamehameha!</b></div>
+        <div><span class="key-badge">Tab</span> <b>Lock-On</b> · <span class="key-badge">T</span> Bicara NPC · <span class="key-badge">G</span> Ossu · <span class="key-badge">R</span> Pindai · <span class="key-badge">H</span> Tutup</div>
       </div>
       <div class="action-btn-row">
         <button class="action-btn melee" onclick="triggerMeleeAttack()" title="Kombo 4-Hit [J / Klik]">🥊<span class="ab-lbl">Serang</span><span class="ab-key">J</span></button>
@@ -1179,6 +1182,8 @@
 
   <!-- Notification Toast -->
   <div id="toast-msg"></div>
+  <!-- Floating NPC Interaction Prompt -->
+  <div id="npc-prompt" style="display:none;position:fixed;bottom:108px;left:50%;transform:translateX(-50%);z-index:110;background:rgba(11,15,25,0.78);backdrop-filter:blur(12px);border:1.5px solid rgba(255,209,102,0.75);color:#fff8df;padding:7px 16px;border-radius:99px;font-size:12.5px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,0.4);pointer-events:none;">💬 Tekan [T] Bicara</div>
   <!-- Pro Dev Telemetry Overlay (Press F3 to toggle) -->
   <div id="perf-overlay" style="display:none;position:fixed;bottom:84px;left:20px;z-index:200;background:rgba(8,12,20,0.72);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.16);border-radius:10px;padding:6px 11px;font:700 10.5px/1.45 ui-monospace,monospace;color:#80ffdb;pointer-events:none;">FPS: 60</div>
 
@@ -1301,9 +1306,20 @@
     rimLight.position.set(-140, 110, -160);
     scene.add(rimLight);
 
-    // Build Rich Mount Paozu Open World & Rival Enemy ("Prabowo")
+    // Build Rich Mount Paozu Open World, Rival Enemy, Red Ribbon Guardians & Iconic NPCs
     WorldBuilder.build(scene);
     EnemySystem.build(scene, WorldBuilder);
+    GuardianSystem.build(scene, WorldBuilder);
+    NpcSystem.build(scene, WorldBuilder);
+
+    // 3D Target Lock-On Reticle Ring ([Tab] Lock-On)
+    const lockOnReticle = new THREE.Mesh(
+      new THREE.RingGeometry(1.4, 1.72, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffd166, side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthTest: false })
+    );
+    lockOnReticle.visible = false;
+    scene.add(lockOnReticle);
+    let lockedTarget = null;
 
     /* =====================================================================
        SEAMLESS ANIME FLYING NIMBUS (AWAN KINTON) — GLSL VOLUMETRIC CLOUD
@@ -1581,9 +1597,37 @@
     const spawnExplosionBlast = (pos, intensity = 1.0, isUltra = false, overWater = false, blastDir = null) =>
       VfxEngine.spawnExplosionBlast(pos, intensity, isUltra, overWater, blastDir, WorldBuilder);
 
+    function toggleLockOn() {
+      if (lockedTarget) {
+        lockedTarget = null;
+        lockOnReticle.visible = false;
+        showToast('🔓 Target Lock-On Dilepas');
+        return;
+      }
+      // Pick closest alive enemy (Prabowo or Red Ribbon Guardian within 65m)
+      let best = null;
+      let bestDist = 65;
+      if (EnemySystem.group && EnemySystem.group.visible && EnemySystem.state !== 'COOLDOWN') {
+        const d = player.pos.distanceTo(EnemySystem.pos);
+        if (d < bestDist) { bestDist = d; best = { kind: 'rival', pos: EnemySystem.pos, name: 'Prabowo' }; }
+      }
+      const gTarget = GuardianSystem.getNearestTarget(player.pos, bestDist);
+      if (gTarget) {
+        best = { kind: 'guardian', ref: gTarget, pos: gTarget.pos, name: gTarget.name };
+      }
+      if (best) {
+        lockedTarget = best;
+        lockOnReticle.visible = true;
+        showToast(`🎯 Lock-On: ${best.name} ([Tab] Lepas)`);
+      } else {
+        showToast('🎯 Tidak ada musuh dalam jangkauan Lock-On.');
+      }
+    }
+
     function registerComboHit(specialTag = '') {
       player.comboCount = (player.comboCount || 0) + 1;
       player.comboDisplayTimer = 2.4;
+      SaveSystem.recordCombo(player.comboCount);
       const badge = document.getElementById('combo-badge');
       const numEl = document.getElementById('combo-num');
       const lblEl = document.getElementById('combo-label');
@@ -2796,7 +2840,27 @@
       }
       if (k === 'shift') keys.shift = true;
       if (k === 'alt') { keys.alt = true; e.preventDefault(); }
-      if (k === 'b') keys.b = true;
+      if (k === 'b') {
+        if (!e.repeat && !keys.b) player.perfectParryTimer = 0.28; // Crisp 280ms Perfect Parry window!
+        keys.b = true;
+      }
+      if (!e.repeat && k === 'tab') {
+        e.preventDefault();
+        toggleLockOn();
+      }
+      if (!e.repeat && k === 't') {
+        NpcSystem.interact({
+          onTalk: (npc) => {
+            Sound.playBallCollect(3);
+            player.hp = player.maxHp;
+            gameState.ki = 100;
+            player.nimbusBoostTimer = 6.0;
+            spawnShockwaveRing(new THREE.Vector3(player.pos.x, player.pos.y + 1.5, player.pos.z), 0xffe066, 10, 0.55);
+            VfxEngine.spawnDamagePopup(player.pos, npc.id === 'karin' ? 'SENZU 100%!' : 'KAME BUFF!', '#80ffdb', 4.2);
+            showToast(`💬 <b>${npc.name}</b><br><small>${npc.dialogue}</small>`);
+          }
+        });
+      }
       if (!e.repeat && k === 'v') {
         player.walkToggle = !player.walkToggle;
         showToast(player.walkToggle ? '🚶 Mode Jalan Santai Aktif' : '🏃 Mode Lari Normal Aktif');
@@ -3365,7 +3429,7 @@
 
       const effectiveReach = ks.impactDist ? Math.min(beamFrontDist, ks.impactDist + 6) : beamFrontDist;
 
-      // 1b. Hit Rival Enemy ("Prabowo") if caught inside the Kamehameha beam!
+      // 1b. Hit Rival Enemy ("Prabowo") & Red Ribbon Guardians if caught inside the Kamehameha beam!
       const hitEnemy = EnemySystem.checkBeamHit(
         kameGroup.position,
         beamDir,
@@ -3377,6 +3441,22 @@
       if (hitEnemy) {
         spawnExplosionBlast(new THREE.Vector3(EnemySystem.pos.x, EnemySystem.pos.y + 1.8, EnemySystem.pos.z), 1.45 * scaleMul, isUltra, false, beamDir);
       }
+      GuardianSystem.checkBeamHit(
+        kameGroup.position,
+        beamDir,
+        effectiveReach,
+        5.8 * scaleMul,
+        isUltra ? 120 : 85,
+        {
+          onImpact: (pos, heavy) => enemyCombatHooks.onImpactFx(pos, heavy, false),
+          onDefeat: (u) => {
+            SaveSystem.recordEnemyDefeat();
+            spawnExplosionBlast(u.pos, 1.2, isUltra, false, beamDir);
+            showToast(`💥 ${u.name} Hancur Terkena Kamehameha! (+25 Ki)`);
+            gameState.ki = Math.min(100, gameState.ki + 25);
+          }
+        }
+      );
 
       // 2. Shatter Boulders & Crates in the advancing Kamehameha corridor
       const objCorridorWidth = 5.2 * scaleMul;
@@ -3742,6 +3822,7 @@
             }
 
             showToast(`⭐ BOLA NAGA BINTANG ${ball.id} DITEMUKAN! (${player.collectedCount}/7)<br><small>${ball.name} · ${ball.region}</small>`);
+            SaveSystem.unlockStory(ball.id);
             showDragonBallStory(ball.id, true);
 
             if (player.collectedCount === 7 && !gameState.shenron.active) {
@@ -3754,16 +3835,22 @@
         }
       }
 
-      // 2. Sky Boost Rings (when flying or jumping through)
+      // 2. Sky Boost Rings (Time-Trial Chain Combo!)
+      player.ringChainTimer = Math.max(0, (player.ringChainTimer || 0) - 0.016);
+      if (player.ringChainTimer <= 0) player.ringChainCount = 0;
       for (let i = 0; i < WorldBuilder.skyRings.length; i++) {
         const ring = WorldBuilder.skyRings[i];
         if (ring.cooldown <= 0 && player.pos.distanceTo(ring.pos) < ring.radius) {
           ring.cooldown = 3.0;
           gameState.ki = 100;
-          player.nimbusBoostTimer = 2.4;
+          player.nimbusBoostTimer = 2.6;
+          player.ringChainCount = (player.ringChainCount || 0) + 1;
+          player.ringChainTimer = 9.0;
+          SaveSystem.recordRingChain(player.ringChainCount);
           Sound.playSkyRingBoost();
           spawnShockwaveRing(ring.pos, 0x00e5ff, 14, 0.6);
-          showToast('💨 BOOST CINCIN LANGIT! Energi Ki Penuh!');
+          VfxEngine.spawnDamagePopup(ring.pos, `RING x${player.ringChainCount}!`, '#72efdd', 4.5);
+          showToast(`💨 CINCIN LANGIT CHAIN x${player.ringChainCount}! (Rekor: x${SaveSystem.data.bestRingChain}) · Ki Penuh!`);
         }
       }
     }
@@ -3792,6 +3879,7 @@
     function grantWish(wishType) {
       document.getElementById('shenron-modal').style.display = 'none';
       Sound.playWishGranted();
+      SaveSystem.recordWish();
 
       const wishPill = document.getElementById('wish-pill');
       wishPill.classList.add('active');
@@ -4040,8 +4128,9 @@
       // Update World, Clouds, Shenron & Debris
       WorldBuilder.updateWorld(dt, animTime, gameState.shenron);
 
-      // Combat timers, dash timers & gentle passive HP regeneration when out of danger
+      // Combat timers, dash timers, parry window & gentle passive HP regeneration when out of danger
       if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+      if (player.perfectParryTimer > 0) player.perfectParryTimer = Math.max(0, player.perfectParryTimer - dt);
       if (player.comboResetTimer > 0) player.comboResetTimer = Math.max(0, player.comboResetTimer - dt);
       if (player.dashCooldown > 0) player.dashCooldown = Math.max(0, player.dashCooldown - dt);
       if (player.dashTimer > 0) player.dashTimer = Math.max(0, player.dashTimer - dt);
@@ -4062,7 +4151,18 @@
           const stepDmg = [18, 22, 32, 46][player.meleeStep - 1] || 18;
           const reach = player.meleeStep === 4 ? 7.8 : (player.meleeStep === 3 ? 6.4 : 5.4);
           const isHeavyStep = player.meleeStep >= 3;
-          const landed = EnemySystem.checkMeleeHit(player.pos, reach, hitDir, stepDmg, isHeavyStep, enemyCombatHooks);
+          const landedRival = EnemySystem.checkMeleeHit(player.pos, reach, hitDir, stepDmg, isHeavyStep, enemyCombatHooks);
+          const landedGuardian = GuardianSystem.checkMeleeHit(player.pos, reach, hitDir, stepDmg, {
+            onImpact: (pos, heavy) => enemyCombatHooks.onImpactFx(pos, heavy, false),
+            onDefeat: (u) => {
+              SaveSystem.recordEnemyDefeat();
+              spawnExplosionBlast(u.pos, 1.0, false, false, hitDir);
+              gameState.ki = Math.min(100, gameState.ki + 25);
+              player.hp = Math.min(player.maxHp, player.hp + 15);
+              showToast(`🏆 ${u.name} Dikalahkan! (+25 Ki · +15 HP)`);
+            }
+          });
+          const landed = landedRival || landedGuardian;
           if (player.meleeStep === 4) {
             const slamPos = player.pos.clone().addScaledVector(hitDir, 2.8);
             slamPos.y += 1.2;
@@ -4098,8 +4198,83 @@
         onToast: enemyCombatHooks.onToast,
         onHitPlayer: enemyCombatHooks.onHitPlayer,
         onBallRecovered: enemyCombatHooks.onBallRecovered,
-        onDefeated: enemyCombatHooks.onDefeated
+        onDefeated: () => {
+          SaveSystem.recordEnemyDefeat();
+          enemyCombatHooks.onDefeated();
+        }
       });
+
+      // Update Red Ribbon Guardians (Ranged Drones & Armored Enforcers)
+      GuardianSystem.update(dt, animTime, {
+        player,
+        worldBuilder: WorldBuilder,
+        camera,
+        gameStarted: gameState.started,
+        shenronActive: gameState.shenron.active,
+        onImpact: (pos, heavy) => enemyCombatHooks.onImpactFx(pos, heavy, false),
+        onDefeat: (u) => {
+          SaveSystem.recordEnemyDefeat();
+          spawnExplosionBlast(u.pos, 1.05, false, false, null);
+          gameState.ki = Math.min(100, gameState.ki + 25);
+          showToast(`🏆 ${u.name} Dihancurkan! (+25 Ki)`);
+        },
+        onParrySuccess: (fxPos) => {
+          player.hitstopTimer = 0.055;
+          gameState.ki = Math.min(100, gameState.ki + 25);
+          Sound.playCombatHit(true, true);
+          spawnShockwaveRing(new THREE.Vector3(player.pos.x, player.pos.y + 2.0, player.pos.z), 0x00f5ff, 11.0, 0.42, 0);
+          VfxEngine.spawnDamagePopup(fxPos, 'PERFECT PARRY!!', '#00f5ff', 4.6);
+          showToast('⚡ PERFECT PARRY! Serangan dipantulkan (+25 Ki)!');
+        },
+        onHitPlayer: (pushDir, dmg, attackerName) => {
+          if (player.invulnTimer > 0 || player.isNimbus || kamePhase !== 'NONE' || gameState.shenron.active) return;
+          if (player.isBlocking) {
+            player.invulnTimer = 0.35;
+            Sound.playCombatHit(false, true);
+            VfxEngine.spawnDamagePopup(player.pos, 'BLOCK!', '#80f0ff', 3.4);
+            return;
+          }
+          player.invulnTimer = 0.75;
+          player.hp = Math.max(10, player.hp - dmg);
+          player.vel.x += pushDir.x * 11;
+          player.vel.z += pushDir.z * 11;
+          Sound.playCombatHit(false, false);
+          VfxEngine.spawnDamagePopup(player.pos, `-${dmg}`, '#ff4d6d', 3.4);
+          gameState.cameraShake = Math.max(gameState.cameraShake, 0.20);
+        }
+      });
+
+      // Update Iconic NPCs (Master Roshi & Master Karin) + Proximity Interaction Prompt
+      const nearNpc = NpcSystem.update(dt, animTime, player.pos);
+      const npcPromptEl = document.getElementById('npc-prompt');
+      if (npcPromptEl) {
+        if (nearNpc && gameState.started && !gameState.shenron.active) {
+          npcPromptEl.style.display = 'block';
+          npcPromptEl.innerText = `💬 Tekan [T] Bicara dengan ${nearNpc.name}`;
+        } else {
+          npcPromptEl.style.display = 'none';
+        }
+      }
+
+      // Update 3D Target Lock-On Reticle & Soft Camera Focus ([Tab])
+      if (lockedTarget) {
+        const stillValid = lockedTarget.kind === 'rival'
+          ? (EnemySystem.group && EnemySystem.group.visible && EnemySystem.state !== 'COOLDOWN')
+          : (lockedTarget.ref && lockedTarget.ref.alive);
+        if (!stillValid || player.pos.distanceTo(lockedTarget.pos) > 85) {
+          lockedTarget = null;
+          lockOnReticle.visible = false;
+        } else {
+          lockOnReticle.visible = true;
+          lockOnReticle.position.set(lockedTarget.pos.x, lockedTarget.pos.y + 2.2, lockedTarget.pos.z);
+          lockOnReticle.lookAt(camera.position);
+          lockOnReticle.rotation.z = animTime * 3.2;
+          if (!keys.mouseDragging && kamePhase === 'NONE') {
+            const desiredLockYaw = Math.atan2(player.pos.x - lockedTarget.pos.x, player.pos.z - lockedTarget.pos.z);
+            camYaw = lerpAngle(camYaw, desiredLockYaw, dampFactor(4.5, dt));
+          }
+        }
+      }
 
       // Update Shenron Sequence Timer
       if (gameState.shenron.active) {

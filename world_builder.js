@@ -1423,11 +1423,11 @@ window.WorldBuilder = {
   },
 
   _buildTreesAndFoliage(scene) {
-    const trunkMat = new THREE.MeshLambertMaterial({ color: 0x6b4423 });
+    const trunkMat = new THREE.MeshPhongMaterial({ color: 0x7a4e2a, shininess: 10 });
     const stumpMat = new THREE.MeshLambertMaterial({ color: 0x2a1d17 });
-    const greenMat = new THREE.MeshLambertMaterial({ color: 0x45a332 });
-    const lightGreenMat = new THREE.MeshLambertMaterial({ color: 0x62bd3c });
-    const sakuraMat = new THREE.MeshLambertMaterial({ color: 0xffa6c9 });
+    const greenMat = new THREE.MeshPhongMaterial({ color: 0x3da832, emissive: 0x0c2e0a, emissiveIntensity: 0.18, shininess: 14 });
+    const lightGreenMat = new THREE.MeshPhongMaterial({ color: 0x62c93c, emissive: 0x16380a, emissiveIntensity: 0.22, shininess: 16 });
+    const sakuraMat = new THREE.MeshPhongMaterial({ color: 0xffa6c9, emissive: 0x5c1836, emissiveIntensity: 0.22, shininess: 18 });
 
     const registerTree = (tree, crownParts, leafColor, tx, ty, tz, scale) => {
       const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.92, 1.35, 6), stumpMat);
@@ -1557,12 +1557,15 @@ window.WorldBuilder = {
       const mat = isEven ? greenMat : lightGreenMat;
       const top = new THREE.Mesh(new THREE.DodecahedronGeometry(3.5, 1), mat);
       top.position.y = 6.0;
+      top.scale.set(1.12, 0.92, 1.12);
       top.castShadow = true;
 
-      const top2 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.4, 1), mat);
-      top2.position.set(1.2, 7.6, -0.8);
-      tree.add(trunk, top, top2);
-      registerTree(tree, [trunk, top, top2], isEven ? 0x45a332 : 0x62bd3c, tx, ty, tz, s);
+      const top2 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.5, 1), lightGreenMat);
+      top2.position.set(1.3, 7.6, -0.8);
+      const top3 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.1, 1), greenMat);
+      top3.position.set(-1.4, 6.8, 1.1);
+      tree.add(trunk, top, top2, top3);
+      registerTree(tree, [trunk, top, top2, top3], isEven ? 0x3da832 : 0x62c93c, tx, ty, tz, s);
       placed++;
     }
   },
