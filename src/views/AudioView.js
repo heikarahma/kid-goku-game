@@ -71,10 +71,10 @@ window.Sound = (() => {
     prefetchProjectKame() {
       if (this._kamePrefetchPromise) return this._kamePrefetchPromise;
       this._kamePrefetchPromise = this._prefetchFirstMatch([
-        'Sound/Kamehameha Sound Effects.mp3',
-        'Sound/kamehameha.mp3',
-        'Sound/kamehameha.wav',
-        'Sound/kamehameha.ogg',
+        'assets/audio/Kamehameha Sound Effects.mp3',
+        'assets/audio/kamehameha.mp3',
+        'assets/audio/kamehameha.wav',
+        'assets/audio/kamehameha.ogg',
         'kamehameha.mp3',
         'kamehameha.wav',
         'kamehameha.ogg'
@@ -92,10 +92,10 @@ window.Sound = (() => {
     prefetchProjectOssu() {
       if (this._ossuPrefetchPromise) return this._ossuPrefetchPromise;
       this._ossuPrefetchPromise = this._prefetchFirstMatch([
-        'Sound/Ossu Ora Goku.wav',
-        'Sound/ossu.mp3',
-        'Sound/ossu.wav',
-        'Sound/ossu.ogg'
+        'assets/audio/Ossu Ora Goku.wav',
+        'assets/audio/ossu.mp3',
+        'assets/audio/ossu.wav',
+        'assets/audio/ossu.ogg'
       ]).then(hit => {
         if (hit) {
           this._prefetchedOssuBuf = hit.buf;
@@ -348,7 +348,7 @@ window.Sound = (() => {
         } catch (e) {}
       }
 
-      // 3. Offline file:// fallback embedded bundle generated from Sound/Kamehameha Sound Effects.mp3
+      // 3. Offline file:// fallback embedded bundle generated from assets/audio/Kamehameha Sound Effects.mp3
       try {
         if (typeof window !== 'undefined' && window.PROJECT_KAME_AUDIO_B64) {
           const buf = this._b64ToArrayBuffer(window.PROJECT_KAME_AUDIO_B64);
@@ -373,7 +373,7 @@ window.Sound = (() => {
         } catch (e) {}
       }
 
-      // 2. Offline file:// fallback embedded bundle generated from Sound/Ossu Ora Goku.wav
+      // 2. Offline file:// fallback embedded bundle generated from assets/audio/Ossu Ora Goku.wav
       try {
         if (typeof window !== 'undefined' && window.PROJECT_OSSU_AUDIO_B64 && this.ctx) {
           const buf = this._b64ToArrayBuffer(window.PROJECT_OSSU_AUDIO_B64);
@@ -1323,3 +1323,7 @@ window.Sound = (() => {
 
   return S;
 })();
+
+if (window.Game && window.Game.Views) {
+  window.Game.Views.AudioView = window.Sound;
+}

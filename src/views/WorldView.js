@@ -2461,3 +2461,7 @@ window.WorldBuilder = {
     }
   }
 };
+
+if (window.Game && window.Game.Views) {
+  window.Game.Views.WorldView = window.WorldBuilder;
+}

@@ -1,14 +1,14 @@
 # Exclude raw 3D source files & unused legacy bundles from production web deploy
-Goku/source/*.blend
-Goku/source/*.blend1
-Goku/source/*.obj
-Goku/source/*.mtl
-Goku/source/*.dae
-goku.glb
-goku_user.glb
-goku_model_data.js
-goku_user_data.js
-make_data.js
-make_user_data.js
+assets/models/goku/source/*.blend
+assets/models/goku/source/*.blend1
+assets/models/goku/source/*.obj
+assets/models/goku/source/*.mtl
+assets/models/goku/source/*.dae
+assets/models/goku.glb
+assets/models/goku_user.glb
+assets/models/goku_model_data.js
+assets/models/goku_user_data.js
+scripts/make_data.js
+scripts/make_user_data.js
 server.js
-OBJLoader.js
+libs/OBJLoader.js

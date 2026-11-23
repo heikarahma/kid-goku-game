@@ -126,5 +126,8 @@
     }
   };
 
+  if (global.Game && global.Game.Controllers) {
+    global.Game.Controllers.NpcController = NpcSystem;
+  }
   global.NpcSystem = NpcSystem;
 })(window);

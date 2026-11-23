@@ -1,15 +1,14 @@
 /* =====================================================================
-   OPEN-SOURCE 3D GLB/GLTF ASSET PIPELINE (js/asset_loader.js)
+   OPEN-SOURCE 3D GLB/GLTF ASSET PIPELINE (src/utils/AssetLoader.js)
    - Powered by Three.js GLTFLoader (MIT)
-   - Allows seamless drop-in of free CC0/MIT .glb models (Kenney,
-     Quaternius, KayKit) from assets/models/ with automatic shadows,
-     scale normalization, optional solid collider registration, and
-     graceful silent fallback when a custom model file is not present.
+   - Loads cached .glb/.gltf models from assets/models/ with automatic
+     shadows, scale normalization, optional collider registration, and
+     graceful fallback when a model file is absent.
    ===================================================================== */
 (function (global) {
   'use strict';
 
-  const AssetPipeline = {
+  const AssetLoader = {
     _loader: null,
     _cache: new Map(),
 
@@ -19,10 +18,6 @@
       }
     },
 
-    /**
-     * Load a .glb/.gltf model (cached) and place a clone in the scene.
-     * Fails gracefully if the file doesn't exist so procedural fallbacks remain intact.
-     */
     loadModel(url, opts = {}) {
       if (!this._loader) this.init();
       if (!this._loader) return Promise.resolve(null);
@@ -42,9 +37,10 @@
         });
 
         if (opts.scene) opts.scene.add(root);
-        if (opts.collider && global.WorldBuilder && global.WorldBuilder.addCylinderCollider) {
+        const world = (global.Game && global.Game.Views && global.Game.Views.WorldView) || global.WorldBuilder;
+        if (opts.collider && world && world.addCylinderCollider) {
           const c = opts.collider;
-          global.WorldBuilder.addCylinderCollider(c.x, c.z, c.r, c.minY, c.topY);
+          world.addCylinderCollider(c.x, c.z, c.r, c.minY, c.topY);
         }
         return root;
       };
@@ -61,11 +57,12 @@
             resolve(prepare(gltf));
           },
           undefined,
-          () => resolve(null) // Silent graceful fallback
+          () => resolve(null)
         );
       });
     }
   };
 
-  global.AssetPipeline = AssetPipeline;
+  global.Game.Utils.AssetLoader = AssetLoader;
+  global.AssetPipeline = AssetLoader;
 })(window);

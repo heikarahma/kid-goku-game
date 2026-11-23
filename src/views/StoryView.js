@@ -1,83 +1,10 @@
 /* =====================================================================
-   DRAGON BALL 1★–7★ ANIMATED SIDE STORY CHRONICLE (js/story_system.js)
-   - Self-contained animated 60fps cutscene canvas stage for Stars 1..7
-   - JRPG Typewriter narration, bouncy Goku quote reveal, cinema letterbox,
-     and full chapter archive navigation
+   DRAGON BALL SIDE STORY CUTSCENE VIEW (src/views/StoryView.js)
+   - Renders the animated 60fps 2D cutscene stage, cinema letterbox bars,
+     JRPG typewriter narration, and quote reveal using StoryModel data
    ===================================================================== */
 (function (global) {
   'use strict';
-
-  const STORIES = {
-    1: {
-      name: 'Yi Xing Qiu (Bola Naga Bintang 1)',
-      title: 'Bintang Pertama: Awal Mula Legenda Shenron',
-      region: 'Lembah Sungai Paozu',
-      body: 'Bola Naga Bintang 1 adalah inti pertama yang diciptakan oleh Kami-sama dari sebuah patung naga suci di atas langit. Konon, siapa pun yang pertama kali menyentuh cahayanya akan memulai takdir petualangan besar melintasi lembah, samudra, hingga puncak awan.',
-      quote: '“Wah, hangat sekali bola bintang satu ini! Rasanya seperti ada suara naga yang memanggil dari balik sungai!” — Son Goku'
-    },
-    2: {
-      name: 'Er Xing Qiu (Bola Naga Bintang 2)',
-      title: 'Bintang Kedua: Rahasia Reruntuhan Kuno',
-      region: 'Reruntuhan Kuno Barat',
-      body: 'Tersimpan di antara pilar-pilar batu peradaban kuno yang telah berdiri ratusan tahun sebelum kelahiran Goku. Para tetua gunung percaya bola bintang dua ini menjaga keseimbangan antara kekuatan fisik dan ketenangan batin seorang pendekar sejati.',
-      quote: '“Kakek Gohan pernah cerita soal reruntuhan ini! Ternyata bola bintang dua bersembunyi di sini selama ini!” — Son Goku'
-    },
-    3: {
-      name: 'San Xing Qiu (Bola Naga Bintang 3)',
-      title: 'Bintang Ketiga: Warisan Sang Master Kura-Kura',
-      region: 'Pulau Kame House',
-      body: 'Terhempas ombak tropis hingga terdampar di pantai pasir putih Pulau Kame House milik Master Roshi. Bola bintang tiga ini menjadi saksi bisu latihan keras para murid aliran Kura-Kura, termasuk jurus legendaris Kamehameha yang mengguncang samudra.',
-      quote: '“Hehe! Bau laut di Pulau Kame House selalu bikin lapar! Master Roshi pasti kaget aku menemukan bola bintang tiga di sini!” — Son Goku'
-    },
-    4: {
-      name: 'Si Xing Qiu (Bola Naga Bintang 4)',
-      title: 'Bintang Keempat: Kenangan Abadi Kakek Gohan',
-      region: 'Kuil Rumah Gunung Paozu',
-      body: 'Inilah Bola Naga paling berharga di hati Goku—peninggalan satu-satunya dari mendiang Kakek Gohan yang membesarkannya dengan penuh kasih di Gunung Paozu. Bagi Goku, bola bintang empat bukan sekadar pusaka pengabul permintaan, melainkan jiwa sang Kakek sendiri.',
-      quote: '“Kakek! Aku sudah menemukanmu lagi! Aku janji akan menjagamu baik-baik dan terus berlatih jadi lebih kuat!” — Son Goku'
-    },
-    5: {
-      name: 'Wu Xing Qiu (Bola Naga Bintang 5)',
-      title: 'Bintang Kelima: Ujian Puncak Tebing Karst',
-      region: 'Puncak Pilar Karst Barat',
-      body: 'Bertengger tinggi di puncak tebing karst curam yang hanya bisa dicapai oleh mereka yang menguasai lompatan Tongkat Nyoi-bo atau tunggangan Awan Kinton. Bola bintang lima melambangkan tekad baja yang pantang menyerah meski diterpa angin pegunungan.',
-      quote: '“Fiuuh, tinggi banget! Untung ada Awan Kinton dan Tongkat Nyoi-bo—pemandangan dari atas sini keren banget!” — Son Goku'
-    },
-    6: {
-      name: 'Liu Xing Qiu (Bola Naga Bintang 6)',
-      title: 'Bintang Keenam: Bisikan Kelopak Sakura Utara',
-      region: 'Taman Sakura Utara',
-      body: 'Tersembunyi di dataran tinggi yang diselimuti kelopak bunga sakura yang terus berguguran sepanjang musim. Legenda mengatakan bola bintang enam hanya menampakkan kilau terangnya kepada jiwa yang murni dan berhati tulus, sama seperti syarat menaiki Awan Kinton.',
-      quote: '“Kelopak bunganya wangi dan indah sekali! Bola bintang enam ini berkilau cocok banget sama warna langit!” — Son Goku'
-    },
-    7: {
-      name: 'Qi Xing Qiu (Bola Naga Bintang 7)',
-      title: 'Bintang Ketujuh: Berkah Puncak Menara Suci Karin',
-      region: 'Puncak Menara Karin (Korin)',
-      body: 'Bola terakhir yang dijaga di menara suci menembus awan tempat Master Karin meracik Kacang Senzu dan Air Suci. Dengan terkumpulnya bintang ketujuh, ketujuh resonansi Bola Naga akhirnya menyatu—menggelapkan langit dunia untuk memanggil Sang Dewa Naga, Shenron!',
-      quote: '“Yatta!! Ketujuh Bola Naga akhirnya lengkap! Ayo kita panggil Dewa Naga Shenron sekarang juga!” — Son Goku'
-    }
-  };
-
-  const STAR_COORDS = {
-    1: [[0, 0]],
-    2: [[-9, 0], [9, 0]],
-    3: [[0, -9], [-9, 7], [9, 7]],
-    4: [[-8, -8], [8, -8], [-8, 8], [8, 8]],
-    5: [[0, 0], [-10, -8], [10, -8], [-8, 10], [8, 10]],
-    6: [[0, 0], [0, -12], [11, -6], [11, 6], [0, 12], [-11, 6]],
-    7: [[0, 0], [0, -12], [11, -6], [11, 6], [0, 12], [-11, 6], [-11, -6]]
-  };
-
-  const BG_PALETTES = {
-    1: ['#0d2e5c', '#1c78c0', '#63c5ff'],
-    2: ['#1e1b2e', '#463358', '#a0724c'],
-    3: ['#0e4b7a', '#ff7b54', '#ffd166'],
-    4: ['#241332', '#7a3b48', '#f4a261'],
-    5: ['#12263a', '#2b5876', '#8ecae6'],
-    6: ['#2b173a', '#9d4edd', '#ffafcc'],
-    7: ['#071e1a', '#0f4c3a', '#2ec4b6']
-  };
 
   function drawMiniStar(ctx, cx, cy, outerR, innerR) {
     ctx.beginPath();
@@ -93,34 +20,28 @@
     ctx.fill();
   }
 
-  const StorySystem = {
-    stories: STORIES,
-    activeBallId: null,
+  const StoryView = {
     _rafId: null,
-    _autoCloseTimer: null,
     _typeTimer: null,
     _fullText: '',
     _charIdx: 0,
-    _hooks: null,
-
-    init(hooks) {
-      this._hooks = hooks || {};
-    },
 
     _drawStageFrame() {
+      const storyModel = global.Game.Models.StoryModel;
       const modal = document.getElementById('db-story-modal');
-      if (!modal || !modal.classList.contains('open') || !this.activeBallId) {
+      const id = storyModel.activeBallId;
+      if (!modal || !modal.classList.contains('open') || !id) {
         this._rafId = null;
         return;
       }
+
       const cv = document.getElementById('story-stage-canvas');
       if (!cv) return;
       const ctx = cv.getContext('2d');
       const W = cv.width, H = cv.height;
       const t = performance.now() * 0.001;
-      const id = this.activeBallId;
 
-      const pal = BG_PALETTES[id] || BG_PALETTES[1];
+      const pal = storyModel.getPalette(id);
       const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
       bgGrad.addColorStop(0, pal[0]);
       bgGrad.addColorStop(0.62, pal[1]);
@@ -272,7 +193,7 @@
       ctx.stroke();
 
       ctx.fillStyle = '#c1121f';
-      (STAR_COORDS[id] || STAR_COORDS[1]).forEach(([ox, oy]) => {
+      storyModel.getStarCoords(id).forEach(([ox, oy]) => {
         drawMiniStar(ctx, cx + ox, cy + oy, 5.2, 2.2);
       });
 
@@ -284,30 +205,16 @@
       this._rafId = requestAnimationFrame(() => this._drawStageFrame());
     },
 
-    skipTypewriter() {
-      if (!this._typeTimer) return;
-      clearInterval(this._typeTimer);
-      this._typeTimer = null;
-      const bodyEl = document.getElementById('story-body');
-      const quoteEl = document.getElementById('story-quote');
-      if (bodyEl) bodyEl.innerText = this._fullText;
-      if (quoteEl) quoteEl.classList.add('shown');
-    },
-
-    show(ballId, isNewPickup = false) {
-      const data = STORIES[ballId];
-      if (!data) return;
+    renderStory(ballId, data, collectedCount, isNewPickup) {
       const modal = document.getElementById('db-story-modal');
       if (!modal) return;
 
-      const count = this._hooks && this._hooks.getCollectedCount ? this._hooks.getCollectedCount() : 1;
-      this.activeBallId = ballId;
       document.body.classList.add('story-cinema');
       document.getElementById('story-orb-badge').innerText = `${ballId}★`;
       document.getElementById('story-stage-badge').innerText = isNewPickup
         ? `✨ BOLA NAGA BINTANG ${ballId} DITEMUKAN!`
         : `📖 ARSIP KISAH · BINTANG ${ballId}`;
-      document.getElementById('story-kicker').innerText = `SIDE STORY BOLA NAGA · BINTANG ${ballId} (${count}/7)`;
+      document.getElementById('story-kicker').innerText = `SIDE STORY BOLA NAGA · BINTANG ${ballId} (${collectedCount}/7)`;
       document.getElementById('story-title').innerText = data.title;
       document.getElementById('story-region').innerText = `📍 ${data.region} · ${data.name}`;
 
@@ -331,50 +238,33 @@
         }
       }, 22);
 
-      if (isNewPickup && this._hooks && this._hooks.onCelebrate) {
-        this._hooks.onCelebrate();
-      }
-
       modal.classList.add('open');
       if (this._rafId) cancelAnimationFrame(this._rafId);
       this._rafId = requestAnimationFrame(() => this._drawStageFrame());
-
-      clearTimeout(this._autoCloseTimer);
-      this._autoCloseTimer = setTimeout(() => this.close(), 15000);
     },
 
-    close() {
+    skipTypewriter() {
+      if (!this._typeTimer) return;
+      clearInterval(this._typeTimer);
+      this._typeTimer = null;
+      const bodyEl = document.getElementById('story-body');
+      const quoteEl = document.getElementById('story-quote');
+      if (bodyEl) bodyEl.innerText = this._fullText;
+      if (quoteEl) quoteEl.classList.add('shown');
+    },
+
+    hide() {
       const modal = document.getElementById('db-story-modal');
       if (modal) modal.classList.remove('open');
       document.body.classList.remove('story-cinema');
-      clearTimeout(this._autoCloseTimer);
       clearInterval(this._typeTimer);
       this._typeTimer = null;
       if (this._rafId) {
         cancelAnimationFrame(this._rafId);
         this._rafId = null;
       }
-      this.activeBallId = null;
-    },
-
-    stepChapter(dir) {
-      const ids = this._hooks && this._hooks.getCollectedIds ? this._hooks.getCollectedIds() : [];
-      if (!ids.length) return;
-      const sorted = [...ids].sort((a, b) => a - b);
-      const curIdx = sorted.indexOf(this.activeBallId);
-      const nextIdx = curIdx === -1 ? 0 : (curIdx + dir + sorted.length) % sorted.length;
-      this.show(sorted[nextIdx], false);
-    },
-
-    openCollected(ballId) {
-      const ids = this._hooks && this._hooks.getCollectedIds ? this._hooks.getCollectedIds() : [];
-      if (ids.includes(ballId)) {
-        this.show(ballId, false);
-      } else if (this._hooks && this._hooks.onLockedToast) {
-        this._hooks.onLockedToast(ballId);
-      }
     }
   };
 
-  global.StorySystem = StorySystem;
+  global.Game.Views.StoryView = StoryView;
 })(window);

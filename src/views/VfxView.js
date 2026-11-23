@@ -449,5 +449,8 @@
     }
   };
 
+  if (global.Game && global.Game.Views) {
+    global.Game.Views.VfxView = VfxEngine;
+  }
   global.VfxEngine = VfxEngine;
 })(window);

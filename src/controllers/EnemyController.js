@@ -827,3 +827,7 @@ window.EnemySystem = {
     };
   }
 };
+
+if (window.Game && window.Game.Controllers) {
+  window.Game.Controllers.EnemyController = window.EnemySystem;
+}

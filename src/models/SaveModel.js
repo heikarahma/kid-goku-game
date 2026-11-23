@@ -1,14 +1,14 @@
 /* =====================================================================
-   PERSISTENT SAVE & RECORDS SYSTEM (js/save_system.js)
-   - Saves unlocked Dragon Ball Side Stories, Best Combo, Enemies Defeated,
-     Wishes Granted, and Sky Ring Chain Record in localStorage
+   PERSISTENT SAVE & RECORDS MODEL (src/models/SaveModel.js)
+   - Persists unlocked Dragon Ball Side Stories, Best Combo, Enemies
+     Defeated, Wishes Granted, and Sky Ring Chain Record in localStorage
    ===================================================================== */
 (function (global) {
   'use strict';
 
   const STORAGE_KEY = 'kid_goku_open_world_save_v1';
 
-  const SaveSystem = {
+  const SaveModel = {
     data: {
       unlockedStories: [],
       bestCombo: 0,
@@ -67,6 +67,7 @@
     }
   };
 
-  SaveSystem.load();
-  global.SaveSystem = SaveSystem;
+  SaveModel.load();
+  global.Game.Models.SaveModel = SaveModel;
+  global.SaveSystem = SaveModel;
 })(window);

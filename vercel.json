@@ -2,7 +2,7 @@
   "cleanUrls": true,
   "headers": [
     {
-      "source": "/(.*)\\.(js|svg|png|jpg|mp3|wav|ogg|glb)",
+      "source": "/(.*)\\.(js|css|svg|png|jpg|mp3|wav|ogg|glb)",
       "headers": [
         {
           "key": "Cache-Control",

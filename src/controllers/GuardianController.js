@@ -367,5 +367,8 @@
     }
   };
 
+  if (global.Game && global.Game.Controllers) {
+    global.Game.Controllers.GuardianController = GuardianSystem;
+  }
   global.GuardianSystem = GuardianSystem;
 })(window);
