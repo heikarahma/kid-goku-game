@@ -1064,12 +1064,18 @@ window.Sound = (() => {
       );
     },
 
+    _zzfx(params) {
+      if (this.muted || typeof zzfx !== 'function') return;
+      try { zzfx(...params); } catch (e) {}
+    },
+
     playMeleeSwing(step = 1) {
       this.init();
       if (!this.ctx) return;
       const pitch = step === 3 ? 1.35 : (step === 2 ? 1.15 : 1.0);
       this._noise(step === 3 ? 0.18 : 0.12, 0.22, 900 * pitch, 2400 * pitch, 'bandpass', 0, 1.1, 0.28);
       this._tone(240 * pitch, 110, 0.10, 0.12, 'triangle', 0, 0.2);
+      this._zzfx([0.35, 0.08, 320 * pitch, 0.01, 0.04, 0.09, 2, 1.4, -18, 0, 0, 0, 0, 0.4]);
       if (step === 3) this.playAttackEffort();
     },
 
@@ -1079,12 +1085,16 @@ window.Sound = (() => {
       if (blocked) {
         this._tone(160, 95, 0.09, 0.24, 'triangle', 0, 0.25);
         this._noise(0.06, 0.16, 1800, 900, 'bandpass', 0, 1.6, 0.2);
+        this._zzfx([0.45, 0.05, 620, 0.005, 0.04, 0.12, 1, 2.2, 0, 0, 120, 0.02]);
         return;
       }
-      // Classic Dragon Ball anime punch thwack + shock pop!
+      // Classic Dragon Ball anime punch thwack + ZzFX arcade crunch impact!
       this._tone(heavy ? 185 : 220, 42, heavy ? 0.22 : 0.14, heavy ? 0.48 : 0.36, 'sine', 0, 0.35);
       this._noise(heavy ? 0.16 : 0.10, heavy ? 0.36 : 0.26, 2200, 620, 'lowpass', 0, 1.0, 0.42);
       this._tone(heavy ? 540 : 420, 160, 0.09, heavy ? 0.22 : 0.14, 'square', 0, 0.3);
+      this._zzfx(heavy
+        ? [0.75, 0.05, 130, 0.01, 0.08, 0.22, 4, 2.6, -6, 0, 0, 0, 0, 1.4, 0, 0.2]
+        : [0.55, 0.08, 195, 0.008, 0.05, 0.14, 4, 1.9, -9, 0, 0, 0, 0, 0.9]);
     },
 
     playEnemySteal() {
@@ -1113,6 +1123,7 @@ window.Sound = (() => {
       if (!this.ctx) return;
       this._noise(0.18, 0.16, 1200, 2200, 'highpass', 0, 0.6, 0.25);
       this._tone(160, 360, 0.16, 0.14, 'triangle', 0, 0.25);
+      this._zzfx([0.32, 0.06, 260, 0.01, 0.05, 0.12, 0, 1.2, 16]);
     },
 
     playLand(impact = 1, surface = 'grass') {
@@ -1156,8 +1167,9 @@ window.Sound = (() => {
       this.playAttackEffort();
       this._noise(0.36, 0.22, 900, 2600, 'bandpass', 0, 0.7, 0.4);
       this._tone(180, 780, 0.34, 0.22, 'sine', 0, 0.45);
-      // Bamboo/Magic Staff resonant clack
+      // Bamboo/Magic Staff resonant clack + ZzFX telescopic zip!
       this._tone(520, 440, 0.08, 0.18, 'triangle', 0.02, 0.4);
+      this._zzfx([0.45, 0.04, 240, 0.01, 0.08, 0.20, 1, 1.5, 24, 0, 180, 0.04]);
     },
 
     playNimbusSummon() {
@@ -1185,6 +1197,7 @@ window.Sound = (() => {
       this._tone(110, 32, 0.55, 0.42, 'sine', 0, 0.45);
       this._noise(0.65, 0.38, 1200, 160, 'lowpass', 0, 0.8, 0.55);
       this._noise(0.32, 0.22, 2600, 900, 'bandpass', 0.03, 1.4, 0.5);
+      this._zzfx([0.65, 0.05, 88, 0.02, 0.14, 0.35, 4, 2.4, -3, 0, 0, 0, 0, 1.8, 0, 0.35]);
     },
 
     playKameTrailExplosion(intensity = 1, heavy = false) {
@@ -1200,13 +1213,14 @@ window.Sound = (() => {
       this.init();
       if (!this.ctx) return;
       this._noise(0.42, 0.12, 2400, 4200, 'highpass', 0, 0.5, 0.65);
-      // Luxurious Ascending Crystal Harp & Fanfare Chord
+      // Luxurious Ascending Crystal Harp & Fanfare Chord + ZzFX Magic Sparkle Chime
       const root = 523.25 * Math.pow(1.045, Math.max(0, ballIndex - 1));
       const intervals = [1, 1.25, 1.5, 2, 2.5, 3];
       intervals.forEach((mul, idx) => {
         this._tone(root * mul, root * mul, 0.55, 0.22, 'triangle', idx * 0.06, 0.75);
         this._tone(root * mul * 2, root * mul * 2, 0.45, 0.09, 'sine', idx * 0.06 + 0.02, 0.85);
       });
+      this._zzfx([0.45, 0.02, 660, 0.02, 0.12, 0.28, 0, 1.1, 0, 0, 260, 0.07, 0.05]);
     },
 
     playRadarBeep(isUrgent = false) {

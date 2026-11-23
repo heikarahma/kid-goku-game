@@ -20,12 +20,15 @@ window.EnemySystem = {
   lKnee: null,
   stolenBallMesh: null,
   dizzyGroup: null,
+  rivalAura: null,
+  fistChargeOrb: null,
   contactShadow: null,
   nameSprite: null,
   nameCanvas: null,
   nameCtx: null,
   nameTex: null,
   hitFlashMaterials: [],
+  hitSquashTimer: 0,
 
   state: 'PATROL', // 'PATROL' | 'CHASE' | 'WINDUP' | 'STRIKE' | 'GUARD' | 'STUN' | 'ESCAPE' | 'KO_RETREAT' | 'COOLDOWN'
   stateTimer: 0,
@@ -66,19 +69,35 @@ window.EnemySystem = {
     this.contactShadow.position.y = 0.05;
     this.group.add(this.contactShadow);
 
-    // Stylized materials (Khaki Safari Suit, Dark Slacks, Velvet Peci, Skin, Glasses)
-    const skinMat = new THREE.MeshLambertMaterial({ color: 0xe3b38e });
-    const safariMat = new THREE.MeshLambertMaterial({ color: 0xd9c39a });
-    const pocketMat = new THREE.MeshLambertMaterial({ color: 0xc4ad82 });
-    const collarMat = new THREE.MeshLambertMaterial({ color: 0xf1e6cf });
-    const pantsMat = new THREE.MeshLambertMaterial({ color: 0x262933 });
-    const shoeMat = new THREE.MeshLambertMaterial({ color: 0x121318 });
-    const peciMat = new THREE.MeshLambertMaterial({ color: 0x15151a });
-    const beltMat = new THREE.MeshLambertMaterial({ color: 0x3f2818 });
-    const goldMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
-    const frameMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+    // Stylized materials (Tailored Khaki Safari Suit, Dark Slacks, Velvet Peci, Skin, Glasses)
+    const skinMat = new THREE.MeshPhongMaterial({ color: 0xe6b690, shininess: 18 });
+    const safariMat = new THREE.MeshPhongMaterial({ color: 0xdcc69e, shininess: 16 });
+    const pocketMat = new THREE.MeshPhongMaterial({ color: 0xc4ad82, shininess: 12 });
+    const collarMat = new THREE.MeshPhongMaterial({ color: 0xf4ead5, shininess: 14 });
+    const pantsMat = new THREE.MeshPhongMaterial({ color: 0x262a36, shininess: 22 });
+    const shoeMat = new THREE.MeshPhongMaterial({ color: 0x161820, shininess: 75 });
+    const peciMat = new THREE.MeshPhongMaterial({ color: 0x15151c, shininess: 10 });
+    const beltMat = new THREE.MeshPhongMaterial({ color: 0x3f2818, shininess: 40 });
+    const goldMat = new THREE.MeshPhongMaterial({ color: 0xfbbf24, emissive: 0x6b4400, emissiveIntensity: 0.35, shininess: 110 });
+    const frameMat = new THREE.MeshPhongMaterial({ color: 0x1e293b, shininess: 90 });
 
     this.hitFlashMaterials.push(safariMat, skinMat, pantsMat, peciMat);
+
+    // Dynamic Crimson-Gold Fighting Aura Shell (flares during Windup / Strike / Escape)
+    this.rivalAura = new THREE.Mesh(
+      new THREE.SphereGeometry(1.55, 16, 14),
+      new THREE.MeshBasicMaterial({
+        color: 0xff4d4d,
+        transparent: true,
+        opacity: 0.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      })
+    );
+    this.rivalAura.scale.set(0.85, 1.45, 0.85);
+    this.rivalAura.position.y = 2.35;
+    this.group.add(this.rivalAura);
 
     this.bodyRoot = new THREE.Group();
     this.bodyRoot.position.y = 1.95; // Hip height (hero ~4.45m tall next to ~4.0m Kid Goku)
@@ -251,6 +270,27 @@ window.EnemySystem = {
     this.rShoulder = rArm.shoulder; this.rElbow = rArm.elbow;
     this.lShoulder = lArm.shoulder; this.lElbow = lArm.elbow;
 
+    // Shoulder Epaulettes for crisp safari-jacket silhouette
+    [-0.58, 0.58].forEach(ex => {
+      const ep = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.24), pocketMat);
+      ep.position.set(ex, 1.37, 0);
+      this.torso.add(ep);
+    });
+
+    // Telegraph Fist Charge Glow Orb on Right Fist (warns player to Guard/Dodge!)
+    this.fistChargeOrb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.36, 12, 10),
+      new THREE.MeshBasicMaterial({
+        color: 0xff5522,
+        transparent: true,
+        opacity: 0.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    this.fistChargeOrb.position.set(0, -0.60, 0);
+    this.rElbow.add(this.fistChargeOrb);
+
     // Visible Stolen Dragon Ball carried in hands when escaping!
     const stolenGroup = new THREE.Group();
     stolenGroup.position.set(0, 1.05, 0.72);
@@ -358,7 +398,8 @@ window.EnemySystem = {
     const isGuarding = (this.state === 'GUARD' && !ctx.isHeavy);
     const actualDamage = isGuarding ? Math.round(amount * 0.3) : amount;
     this.hp = Math.max(0, this.hp - actualDamage);
-    this.hitFlashTimer = 0.16;
+    this.hitFlashTimer = 0.18;
+    this.hitSquashTimer = ctx.isHeavy || ctx.isBeam ? 0.28 : 0.16;
 
     // Knockback impulse along terrain
     const kbPower = ctx.isBeam ? 30 : (ctx.isHeavy ? 18 : 9);
@@ -653,9 +694,12 @@ window.EnemySystem = {
       }
     }
 
-    // Apply velocity + clean terrain surface following
+    // Apply velocity + solid 3D world collision + clean terrain surface following
     this.pos.x += this.vel.x * dt;
     this.pos.z += this.vel.z * dt;
+    if (worldBuilder.resolveCollision) {
+      worldBuilder.resolveCollision(this.pos, 1.15, 4.2, this.vel);
+    }
     const groundY = Math.max(worldBuilder.waterY + 0.1, worldBuilder.getGroundHeight(this.pos.x, this.pos.z));
     this.pos.y += (groundY - this.pos.y) * Math.min(1, dt * 14);
 
@@ -670,74 +714,103 @@ window.EnemySystem = {
     const moveBlend = Math.min(1, speed / 15);
     const isRunning = speed > 10.5;
     if (speed > 0.8) {
-      this.walkPhase = (this.walkPhase + dt * (isRunning ? 2.1 : 1.35)) % 1;
+      this.walkPhase = (this.walkPhase + dt * (isRunning ? 2.25 : 1.4)) % 1;
     }
 
     const w = Math.sin(this.walkPhase * Math.PI * 2);
     const c = Math.cos(this.walkPhase * Math.PI * 2);
+    const blend = 1 - Math.exp(-16 * dt);
+    const lerpR = (obj, tx, ty, tz) => {
+      obj.rotation.x += (tx - obj.rotation.x) * blend;
+      obj.rotation.y += (ty - obj.rotation.y) * blend;
+      obj.rotation.z += (tz - obj.rotation.z) * blend;
+    };
 
-    // Legs walk/run stride
-    const legSwing = moveBlend * (isRunning ? 0.72 : 0.42);
-    this.rHip.rotation.x = w * legSwing;
-    this.lHip.rotation.x = -w * legSwing;
-    this.rKnee.rotation.x = moveBlend * Math.max(0.08, -c * (isRunning ? 0.95 : 0.45) + 0.25);
-    this.lKnee.rotation.x = moveBlend * Math.max(0.08, c * (isRunning ? 0.95 : 0.45) + 0.25);
+    // Hit squash & recoil spring
+    if (this.hitSquashTimer > 0) {
+      this.hitSquashTimer = Math.max(0, this.hitSquashTimer - dt);
+      const sq = Math.sin((this.hitSquashTimer / 0.28) * Math.PI);
+      this.bodyRoot.scale.set(1 + sq * 0.16, 1 - sq * 0.14, 1 + sq * 0.16);
+    } else {
+      this.bodyRoot.scale.lerp(new THREE.Vector3(1, 1, 1), blend);
+    }
 
-    this.bodyRoot.position.y = 1.95 + moveBlend * Math.abs(c) * 0.10;
-    this.torso.rotation.set(0, 0, 0);
-    this.headGroup.rotation.set(0, 0, 0);
+    // Dynamic Rival Aura & Telegraph Fist Glow
+    if (this.rivalAura) {
+      const wantAura = (state === 'WINDUP' || state === 'STRIKE' || (state === 'ESCAPE' && this.stolenBallId)) ? 0.26 : 0.0;
+      this.rivalAura.material.opacity += (wantAura - this.rivalAura.material.opacity) * Math.min(1, dt * 10);
+      this.rivalAura.material.color.setHex(state === 'ESCAPE' ? 0xffc300 : 0xff3b30);
+      this.rivalAura.scale.set(
+        0.85 + Math.sin(animTime * 24) * 0.07,
+        1.45 + Math.cos(animTime * 20) * 0.09,
+        0.85 + Math.sin(animTime * 24) * 0.07
+      );
+    }
+    if (this.fistChargeOrb) {
+      const wantOrb = (state === 'WINDUP') ? 0.88 : (state === 'STRIKE' ? 0.55 : 0.0);
+      this.fistChargeOrb.material.opacity += (wantOrb - this.fistChargeOrb.material.opacity) * Math.min(1, dt * 18);
+      const orbS = state === 'WINDUP' ? (1.1 + Math.sin(animTime * 35) * 0.25) : 0.85;
+      this.fistChargeOrb.scale.setScalar(orbS);
+    }
+
+    // Legs walk/run stride (smooth damped)
+    const legSwing = moveBlend * (isRunning ? 0.78 : 0.44);
+    lerpR(this.rHip, w * legSwing, 0, 0);
+    lerpR(this.lHip, -w * legSwing, 0, 0);
+    lerpR(this.rKnee, moveBlend * Math.max(0.08, -c * (isRunning ? 1.0 : 0.48) + 0.25), 0, 0);
+    lerpR(this.lKnee, moveBlend * Math.max(0.08, c * (isRunning ? 1.0 : 0.48) + 0.25), 0, 0);
+
+    const targetHipY = 1.95 + moveBlend * Math.abs(c) * 0.12;
+    this.bodyRoot.position.y += (targetHipY - this.bodyRoot.position.y) * blend;
+
+    let tx = 0, ty = 0, tz = 0;
+    let hx = 0, hy = 0, hz = 0;
+    let rsx = 0, rsy = 0, rsz = -0.18, rex = -0.42;
+    let lsx = 0, lsy = 0, lsz = 0.18, lex = -0.42;
 
     if (state === 'WINDUP') {
-      // Telegraph right punch draw-back!
-      this.torso.rotation.x = 0.14;
-      this.torso.rotation.y = -0.52;
-      this.rShoulder.rotation.set(0.45, 0, -0.35);
-      this.rElbow.rotation.set(-1.35, 0, 0);
-      this.lShoulder.rotation.set(-0.75, 0, 0.25);
-      this.lElbow.rotation.set(-1.1, 0, 0);
+      tx = 0.18; ty = -0.62;
+      hy = 0.45;
+      rsx = 0.52; rsz = -0.42; rex = -1.45;
+      lsx = -0.82; lsz = 0.28; lex = -1.15;
     } else if (state === 'STRIKE') {
-      // Snap punch forward!
-      this.torso.rotation.x = 0.26;
-      this.torso.rotation.y = 0.58;
-      this.rShoulder.rotation.set(-1.55, 0, -0.08);
-      this.rElbow.rotation.set(-0.12, 0, 0);
-      this.lShoulder.rotation.set(0.35, 0, 0.25);
-      this.lElbow.rotation.set(-1.0, 0, 0);
+      tx = 0.30; ty = 0.68;
+      hy = -0.38;
+      rsx = -1.62; rsz = -0.08; rex = -0.10;
+      lsx = 0.42; lsz = 0.28; lex = -1.05;
     } else if (state === 'GUARD') {
-      // Tight defensive martial guard!
-      this.torso.rotation.x = 0.10;
-      this.rShoulder.rotation.set(-1.15, 0.42, 0.35);
-      this.rElbow.rotation.set(-1.45, 0, 0);
-      this.lShoulder.rotation.set(-1.15, -0.42, -0.35);
-      this.lElbow.rotation.set(-1.45, 0, 0);
+      tx = 0.12;
+      rsx = -1.18; rsy = 0.45; rsz = 0.38; rex = -1.50;
+      lsx = -1.18; lsy = -0.45; lsz = -0.38; lex = -1.50;
     } else if (state === 'ESCAPE' && this.stolenBallId) {
-      // Cradling glowing stolen Dragon Ball forward while running!
-      this.torso.rotation.x = 0.22;
-      this.rShoulder.rotation.set(-1.05, 0.32, 0.12);
-      this.rElbow.rotation.set(-0.95, 0, 0);
-      this.lShoulder.rotation.set(-1.05, -0.32, -0.12);
-      this.lElbow.rotation.set(-0.95, 0, 0);
+      tx = 0.26; ty = w * 0.14;
+      rsx = -1.08; rsy = 0.34; rsz = 0.12; rex = -0.95;
+      lsx = -1.08; lsy = -0.34; lsz = -0.12; lex = -0.95;
     } else if (state === 'STUN' || state === 'KO_RETREAT') {
-      this.torso.rotation.x = -0.15 + Math.sin(animTime * 14) * 0.12;
-      this.headGroup.rotation.z = Math.sin(animTime * 12) * 0.22;
-      this.rShoulder.rotation.set(-0.4, 0, -0.75);
-      this.lShoulder.rotation.set(-0.4, 0, 0.75);
-      this.rElbow.rotation.set(-0.4, 0, 0);
-      this.lElbow.rotation.set(-0.4, 0, 0);
+      tx = -0.18 + Math.sin(animTime * 15) * 0.14;
+      hz = Math.sin(animTime * 13) * 0.26;
+      rsx = -0.42; rsz = -0.82; rex = -0.4;
+      lsx = -0.42; lsz = 0.82; lex = -0.4;
     } else if (moveBlend > 0.1) {
-      this.torso.rotation.x = isRunning ? 0.20 : 0.06;
-      this.torso.rotation.y = w * 0.12;
-      this.rShoulder.rotation.set(-w * legSwing * 1.1, 0, -0.14);
-      this.lShoulder.rotation.set(w * legSwing * 1.1, 0, 0.14);
-      this.rElbow.rotation.set(-0.55, 0, 0);
-      this.lElbow.rotation.set(-0.55, 0, 0);
+      tx = isRunning ? 0.24 : 0.08;
+      ty = w * 0.16;
+      tz = -w * 0.04;
+      rsx = -w * legSwing * 1.18; rsz = -0.14; rex = isRunning ? -1.05 : -0.55;
+      lsx = w * legSwing * 1.18; lsz = 0.14; lex = isRunning ? -1.05 : -0.55;
     } else {
-      const breath = Math.sin(animTime * 2.5);
-      this.rShoulder.rotation.set(-0.12 + breath * 0.04, 0, -0.18);
-      this.lShoulder.rotation.set(-0.12 + breath * 0.04, 0, 0.18);
-      this.rElbow.rotation.set(-0.42, 0, 0);
-      this.lElbow.rotation.set(-0.42, 0, 0);
+      const breath = Math.sin(animTime * 2.6);
+      tx = 0.02 + breath * 0.02;
+      hy = Math.sin(animTime * 0.9) * 0.14;
+      rsx = -0.12 + breath * 0.04; rsz = -0.18; rex = -0.42;
+      lsx = -0.12 + breath * 0.04; lsz = 0.18; lex = -0.42;
     }
+
+    lerpR(this.torso, tx, ty, tz);
+    lerpR(this.headGroup, hx, hy, hz);
+    lerpR(this.rShoulder, rsx, rsy, rsz);
+    lerpR(this.rElbow, rex, 0, 0);
+    lerpR(this.lShoulder, lsx, lsy, lsz);
+    lerpR(this.lElbow, lex, 0, 0);
   },
 
   getHudState(playerPos) {
