@@ -2,7 +2,14 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#ffb703">
+  <meta name="description" content="Game petualangan Open World 3D Dragon Ball di Gunung Paozu — naiki Awan Kinton, kumpulkan 7 Bola Naga, tembakkan Kamehameha 3D bebas arah, dan panggil Dewa Naga Shenron langsung di browser!">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Dragon Ball: Beyond the Clouds — 3D Open World Adventure">
+  <meta property="og:description" content="Mainkan langsung di browser (PC & HP)! Jelajahi Gunung Paozu, Kame House, & Menara Karin, temukan 7 Bola Naga, dan bangkitkan Shenron.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="manifest" href="manifest.json">
   <title>Dragon Ball: Beyond the Clouds - Open World 3D Adventure</title>
   <style>
     * {
@@ -1078,7 +1085,10 @@
         <span><b>K</b> Kamehameha</span>
         <span><b>B</b> Tangkis</span>
         <span><b>R</b> Pindai Radar</span>
-        <span><b>Drag Mouse</b> Kamera</span>
+        <span><b>Drag Mouse / Sentuh</b> Kamera</span>
+      </div>
+      <div style="margin-top:14px;font-size:11px;color:rgba(215,230,248,0.65);">
+        Non-Commercial Fan Tribute · Powered by Open-Source Three.js, Tween.js &amp; ZzFX
       </div>
     </div>
   </div>
@@ -1116,6 +1126,7 @@
         </div>
         <div class="hud-icon-row">
           <button class="hud-mini-btn" id="scatter-btn" onclick="scatterBallsAgain()" title="Sebar ulang 7 Bola Naga">🔄 Sebar</button>
+          <button class="hud-mini-btn" id="gfx-btn" onclick="toggleGraphicsMode()" title="Ganti Kualitas Grafik (High / Lite untuk HP)">⚙️ HD</button>
           <button class="hud-mini-btn" id="mute-btn" onclick="handleToggleMute()" title="Bisu / Aktifkan Suara [M]">🔊</button>
           <button class="hud-mini-btn" id="mute-help-btn" onclick="toggleControlsLegend()" title="Tampilkan / Sembunyikan Panduan Kontrol [H]">❓</button>
         </div>
@@ -1172,18 +1183,20 @@
         <button class="touch-btn" id="touch-right">▶</button>
       </div>
       <div class="touch-actions">
-        <button class="touch-btn kame-touch" onclick="fireKamehameha()">💥</button>
-        <button class="touch-btn vault-touch" onclick="triggerVault()">棒</button>
-        <button class="touch-btn" onclick="toggleNimbus()">☁</button>
-        <button class="touch-btn" id="touch-jump">⬆</button>
+        <button class="touch-btn" style="background:#ff5a5f;color:#fff;" onclick="triggerMeleeAttack()" title="Serang">🥊</button>
+        <button class="touch-btn kame-touch" onclick="fireKamehameha()" title="Kamehameha">💥</button>
+        <button class="touch-btn vault-touch" onclick="triggerVault()" title="Salto Nyoi-bo">⚡</button>
+        <button class="touch-btn" onclick="toggleNimbus()" title="Awan Kinton">☁</button>
+        <button class="touch-btn" style="background:#72efdd;color:#0e1b26;" onclick="triggerKiDash()" title="Ki Dash">💨</button>
+        <button class="touch-btn" id="touch-jump" title="Lompat / 2x Salto">⬆</button>
       </div>
     </div>
   </div>
 
   <!-- Notification Toast -->
   <div id="toast-msg"></div>
-  <!-- Floating NPC Interaction Prompt -->
-  <div id="npc-prompt" style="display:none;position:fixed;bottom:108px;left:50%;transform:translateX(-50%);z-index:110;background:rgba(11,15,25,0.78);backdrop-filter:blur(12px);border:1.5px solid rgba(255,209,102,0.75);color:#fff8df;padding:7px 16px;border-radius:99px;font-size:12.5px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,0.4);pointer-events:none;">💬 Tekan [T] Bicara</div>
+  <!-- Floating NPC Interaction Prompt (clickable/tappable on Mobile & Desktop!) -->
+  <div id="npc-prompt" onclick="triggerNpcTalk()" style="display:none;position:fixed;bottom:108px;left:50%;transform:translateX(-50%);z-index:110;background:rgba(11,15,25,0.82);backdrop-filter:blur(12px);border:1.5px solid rgba(255,209,102,0.75);color:#fff8df;padding:8px 18px;border-radius:99px;font-size:12.5px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,0.4);pointer-events:auto;cursor:pointer;">💬 Tekan [T] Bicara</div>
   <!-- Pro Dev Telemetry Overlay (Press F3 to toggle) -->
   <div id="perf-overlay" style="display:none;position:fixed;bottom:84px;left:20px;z-index:200;background:rgba(8,12,20,0.72);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.16);border-radius:10px;padding:6px 11px;font:700 10.5px/1.45 ui-monospace,monospace;color:#80ffdb;pointer-events:none;">FPS: 60</div>
 
@@ -1305,6 +1318,21 @@
     const rimLight = new THREE.DirectionalLight(0x7cc8ff, 0.42);
     rimLight.position.set(-140, 110, -160);
     scene.add(rimLight);
+
+    // Auto-adapt graphics quality for Mobile vs Desktop + user toggle (HD / Lite)
+    let isLiteGraphics = window.innerWidth < 768;
+    function applyGraphicsQuality() {
+      renderer.setPixelRatio(isLiteGraphics ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.75));
+      sunLight.castShadow = !isLiteGraphics;
+      const btn = document.getElementById('gfx-btn');
+      if (btn) btn.innerText = isLiteGraphics ? '⚙️ Lite' : '⚙️ HD';
+    }
+    function toggleGraphicsMode() {
+      isLiteGraphics = !isLiteGraphics;
+      applyGraphicsQuality();
+      showToast(isLiteGraphics ? '📱 Mode Grafik LITE Aktif (Hemat Baterai & Lancar di HP)' : '🖥️ Mode Grafik HD Aktif (Bayangan Penuh)');
+    }
+    applyGraphicsQuality();
 
     // Build Rich Mount Paozu Open World, Rival Enemy, Red Ribbon Guardians & Iconic NPCs
     WorldBuilder.build(scene);
@@ -2821,6 +2849,20 @@
       return best;
     }
 
+    function triggerNpcTalk() {
+      NpcSystem.interact({
+        onTalk: (npc) => {
+          Sound.playBallCollect(3);
+          player.hp = player.maxHp;
+          gameState.ki = 100;
+          player.nimbusBoostTimer = 6.0;
+          spawnShockwaveRing(new THREE.Vector3(player.pos.x, player.pos.y + 1.5, player.pos.z), 0xffe066, 10, 0.55);
+          VfxEngine.spawnDamagePopup(player.pos, npc.id === 'karin' ? 'SENZU 100%!' : 'KAME BUFF!', '#80ffdb', 4.2);
+          showToast(`💬 <b>${npc.name}</b><br><small>${npc.dialogue}</small>`);
+        }
+      });
+    }
+
     window.addEventListener('keydown', e => {
       if (!gameState.started) {
         if (e.key === 'Enter' || e.key === ' ') startAdventure();
@@ -2848,19 +2890,7 @@
         e.preventDefault();
         toggleLockOn();
       }
-      if (!e.repeat && k === 't') {
-        NpcSystem.interact({
-          onTalk: (npc) => {
-            Sound.playBallCollect(3);
-            player.hp = player.maxHp;
-            gameState.ki = 100;
-            player.nimbusBoostTimer = 6.0;
-            spawnShockwaveRing(new THREE.Vector3(player.pos.x, player.pos.y + 1.5, player.pos.z), 0xffe066, 10, 0.55);
-            VfxEngine.spawnDamagePopup(player.pos, npc.id === 'karin' ? 'SENZU 100%!' : 'KAME BUFF!', '#80ffdb', 4.2);
-            showToast(`💬 <b>${npc.name}</b><br><small>${npc.dialogue}</small>`);
-          }
-        });
-      }
+      if (!e.repeat && k === 't') triggerNpcTalk();
       if (!e.repeat && k === 'v') {
         player.walkToggle = !player.walkToggle;
         showToast(player.walkToggle ? '🚶 Mode Jalan Santai Aktif' : '🏃 Mode Lari Normal Aktif');
@@ -2957,6 +2987,47 @@
     window.addEventListener('wheel', e => {
       camTargetDist = THREE.MathUtils.clamp(camTargetDist + e.deltaY * 0.02, 7, 46);
     }, { passive: true });
+
+    // Mobile Touch Camera Orbit & Free-Aim Kamehameha Steering on Canvas
+    let touchCamId = null, lastTouchX = 0, lastTouchY = 0;
+    canvas.addEventListener('touchstart', e => {
+      if (touchCamId === null && e.changedTouches.length > 0) {
+        const t = e.changedTouches[0];
+        touchCamId = t.identifier;
+        lastTouchX = t.clientX;
+        lastTouchY = t.clientY;
+        keys.mouseDragging = true;
+      }
+    }, { passive: true });
+    canvas.addEventListener('touchmove', e => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === touchCamId) {
+          const dx = t.clientX - lastTouchX;
+          const dy = t.clientY - lastTouchY;
+          camYaw -= dx * 0.0065;
+          camPitch = THREE.MathUtils.clamp(camPitch + dy * 0.0052, -0.15, Math.PI / 2.25);
+          if (kamePhase !== 'NONE' && kameState) {
+            kameState.aimYaw -= dx * 0.007;
+            kameState.aimPitch = THREE.MathUtils.clamp(kameState.aimPitch - dy * 0.0058, -0.68, 0.88);
+          }
+          lastTouchX = t.clientX;
+          lastTouchY = t.clientY;
+          break;
+        }
+      }
+    }, { passive: true });
+    const endTouchCam = e => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === touchCamId) {
+          touchCamId = null;
+          keys.mouseDragging = false;
+          break;
+        }
+      }
+    };
+    canvas.addEventListener('touchend', endTouchCam, { passive: true });
+    canvas.addEventListener('touchcancel', endTouchCam, { passive: true });
 
     /* =====================================================================
        GAMEPLAY ACTIONS: NIMBUS, POWER POLE VAULT, KAMEHAMEHA, OSSU
