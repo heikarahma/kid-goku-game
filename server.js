@@ -50,6 +50,7 @@ const server = http.createServer((req, res) => {
     } else {
       res.writeHead(200, {
         'Content-Type': contentType,
+        'Cache-Control': 'no-cache',
         'Access-Control-Allow-Origin': '*'
       });
       res.end(content);

@@ -1120,7 +1120,7 @@ body.story-cinema .cinema-bar { height: 28px; }
   }
   #hud-top > .hud-card:first-child {
     min-width: 0;
-    flex: 1 1 auto;
+    flex: 0 1 auto;
   }
   .title-banner {
     gap: 4px;
@@ -1180,15 +1180,32 @@ body.story-cinema .cinema-bar { height: 28px; }
     min-height: 26px;
   }
 
-  /* Boss bar & Toast sit cleanly below Top HUD */
+  /* Boss bar & Toast sit cleanly below Top HUD (clears #stats-card height) */
   #boss-hud {
-    top: calc(92px + env(safe-area-inset-top));
+    top: calc(118px + env(safe-area-inset-top));
     min-width: 210px;
     width: min(300px, calc(100vw - 24px));
     padding: 6px 10px;
   }
+  .boss-header {
+    font-size: 10px;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  #boss-name-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .boss-tag {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 9.5px;
+    padding: 1px 7px;
+  }
   #toast-msg {
-    top: calc(116px + env(safe-area-inset-top));
+    top: calc(162px + env(safe-area-inset-top));
     transform: translate(-50%, 0) scale(0.92);
     font-size: 13px;
     padding: 8px 14px;
@@ -1255,7 +1272,7 @@ body.story-cinema .cinema-bar { height: 28px; }
     bottom: calc(188px + env(safe-area-inset-bottom));
   }
 
-  /* Two-Handed (auto in landscape): joystick bottom-left, actions bottom-right, radar top-left */
+  /* Two-Handed: joystick bottom-left, actions bottom-right, radar centered at bottom in portrait */
   body.mobile-two-hand #mobile-controls { justify-content: space-between; }
   body.mobile-two-hand .touch-cluster { width: 100%; align-items: flex-end; }
   body.mobile-two-hand .touch-primary-row {
@@ -1264,10 +1281,11 @@ body.story-cinema .cinema-bar { height: 28px; }
     justify-content: space-between;
   }
   body.mobile-two-hand #radar-container {
-    top: calc(92px + env(safe-area-inset-top));
-    left: max(10px, env(safe-area-inset-left));
+    top: auto;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: 50%;
     right: auto;
-    bottom: auto;
+    transform: translateX(-50%);
   }
   body.mobile-two-hand #npc-prompt {
     bottom: calc(134px + env(safe-area-inset-bottom));
@@ -1326,12 +1344,26 @@ body.story-cinema .cinema-bar { height: 28px; }
 }
 
 /* Short landscape phones */
-@media (max-height: 460px) and (hover: none) and (pointer: coarse) {
+@media (max-height: 460px) and (max-width: 950px) {
   .touch-joystick { width: 96px; height: 96px; }
   .touch-joystick-knob { width: 40px; height: 40px; }
   .touch-btn.touch-sm { width: 40px; height: 40px; }
   #radar-container { width: 70px; }
   .radar-case { width: 66px; height: 66px; padding: 4px; }
+  body.mobile-two-hand #radar-container {
+    top: calc(76px + env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
+    bottom: auto;
+    transform: none;
+  }
+  #boss-hud {
+    top: max(8px, env(safe-area-inset-top));
+    min-width: 190px;
+    width: min(268px, calc(100vw - 388px));
+  }
+  #toast-msg {
+    top: calc(56px + env(safe-area-inset-top));
+  }
 }
 
 /* Floating NPC Interaction Prompt */
