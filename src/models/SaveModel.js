@@ -69,5 +69,4 @@
 
   SaveModel.load();
   global.Game.Models.SaveModel = SaveModel;
-  global.SaveSystem = SaveModel;
 })(window);

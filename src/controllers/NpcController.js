@@ -119,6 +119,11 @@
     interact(hooks) {
       const n = this.nearestNpc;
       if (!n) return false;
+      if (n.rewardCooldown > 0) {
+        if (hooks && hooks.onCooldown) hooks.onCooldown(n);
+        return false;
+      }
+      n.rewardCooldown = 15.0;
       if (hooks && hooks.onTalk) {
         hooks.onTalk(n);
       }
@@ -129,5 +134,4 @@
   if (global.Game && global.Game.Controllers) {
     global.Game.Controllers.NpcController = NpcSystem;
   }
-  global.NpcSystem = NpcSystem;
 })(window);

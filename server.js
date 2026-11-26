@@ -34,7 +34,18 @@ const server = http.createServer((req, res) => {
   if (reqPath === '/' || reqPath === '') reqPath = '/index.html';
 
   const safeRel = path.normalize(reqPath).replace(/^(\.\.(\/|\\|$))+/, '');
+  // Block hidden dotfiles (.git, .env, etc.) and ensure path stays inside repo root
+  if (/(^|[\\/])\./.test(safeRel)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain' });
+    res.end('403 Forbidden');
+    return;
+  }
   const filePath = path.join(__dirname, safeRel);
+  if (!filePath.startsWith(__dirname + path.sep) && filePath !== __dirname) {
+    res.writeHead(403, { 'Content-Type': 'text/plain' });
+    res.end('403 Forbidden');
+    return;
+  }
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME[ext] || 'application/octet-stream';
 
@@ -43,6 +54,9 @@ const server = http.createServer((req, res) => {
       if (err.code === 'ENOENT') {
         res.writeHead(404, { 'Content-Type': 'text/plain' });
         res.end('404 Not Found');
+      } else if (err.code === 'EISDIR') {
+        res.writeHead(403, { 'Content-Type': 'text/plain' });
+        res.end('403 Forbidden');
       } else {
         res.writeHead(500);
         res.end('Server Error: ' + err.code);
@@ -50,14 +64,13 @@ const server = http.createServer((req, res) => {
     } else {
       res.writeHead(200, {
         'Content-Type': contentType,
-        'Cache-Control': 'no-cache',
-        'Access-Control-Allow-Origin': '*'
+        'Cache-Control': 'no-cache'
       });
       res.end(content);
     }
   });
 });
 
-server.listen(PORT, () => {
-  console.log(`Dragon Ball Game Server running at http://localhost:${PORT}/`);
+server.listen(PORT, '127.0.0.1', () => {
+  console.log(`Dragon Ball Game Server running at http://127.0.0.1:${PORT}/`);
 });

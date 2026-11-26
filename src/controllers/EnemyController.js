@@ -373,12 +373,6 @@ window.EnemySystem = {
     this.nameTex.needsUpdate = true;
   },
 
-  _lerpAngle(a, b, t) {
-    let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
-    if (diff < -Math.PI) diff += Math.PI * 2;
-    return a + diff * t;
-  },
-
   reset(worldBuilder) {
     this.hp = this.maxHp;
     this.state = 'PATROL';
@@ -572,7 +566,7 @@ window.EnemySystem = {
       } else {
         // Comical fast retreat run away from Goku before cooldown
         const fleeAng = Math.atan2(-toPlayerX, -toPlayerZ);
-        this.rotY = this._lerpAngle(this.rotY, fleeAng, 1 - Math.exp(-8 * dt));
+        this.rotY = window.Game.Utils.Math.lerpAngle(this.rotY, fleeAng, 1 - Math.exp(-8 * dt));
         desiredVx = Math.sin(fleeAng) * 26;
         desiredVz = Math.cos(fleeAng) * 26;
         moveMag = 26;
@@ -602,7 +596,7 @@ window.EnemySystem = {
         // Curve inward rather than hitting map rim
         fleeAng = Math.atan2(-this.pos.x, -this.pos.z);
       }
-      this.rotY = this._lerpAngle(this.rotY, fleeAng, 1 - Math.exp(-9 * dt));
+      this.rotY = window.Game.Utils.Math.lerpAngle(this.rotY, fleeAng, 1 - Math.exp(-9 * dt));
       const escSpeed = 19.5;
       desiredVx = Math.sin(fleeAng) * escSpeed;
       desiredVz = Math.cos(fleeAng) * escSpeed;
@@ -613,7 +607,7 @@ window.EnemySystem = {
       this.stateTimer -= dt;
       this.vel.multiplyScalar(Math.max(0, 1 - dt * 9));
       const faceAng = Math.atan2(toPlayerX, toPlayerZ);
-      this.rotY = this._lerpAngle(this.rotY, faceAng, 1 - Math.exp(-12 * dt));
+      this.rotY = window.Game.Utils.Math.lerpAngle(this.rotY, faceAng, 1 - Math.exp(-12 * dt));
       if (this.stateTimer <= 0) {
         this.state = 'CHASE';
       }
@@ -621,7 +615,7 @@ window.EnemySystem = {
       this.stateTimer -= dt;
       this.vel.multiplyScalar(Math.max(0, 1 - dt * 10));
       const faceAng = Math.atan2(toPlayerX, toPlayerZ);
-      this.rotY = this._lerpAngle(this.rotY, faceAng, 1 - Math.exp(-14 * dt));
+      this.rotY = window.Game.Utils.Math.lerpAngle(this.rotY, faceAng, 1 - Math.exp(-14 * dt));
       if (this.stateTimer <= 0) {
         // Execute strike lunge!
         this.state = 'STRIKE';
@@ -656,7 +650,7 @@ window.EnemySystem = {
       }
     } else if (this.state === 'CHASE') {
       const faceAng = Math.atan2(toPlayerX, toPlayerZ);
-      this.rotY = this._lerpAngle(this.rotY, faceAng, 1 - Math.exp(-9 * dt));
+      this.rotY = window.Game.Utils.Math.lerpAngle(this.rotY, faceAng, 1 - Math.exp(-9 * dt));
       if (distToPlayer > 3.3) {
         const chaseSpd = hasBalls ? 19.5 : 14.5;
         desiredVx = Math.sin(faceAng) * chaseSpd;
@@ -687,7 +681,7 @@ window.EnemySystem = {
       const d = Math.hypot(dx, dz);
       if (d > 1.0) {
         const ang = Math.atan2(dx, dz);
-        this.rotY = this._lerpAngle(this.rotY, ang, 1 - Math.exp(-5 * dt));
+        this.rotY = window.Game.Utils.Math.lerpAngle(this.rotY, ang, 1 - Math.exp(-5 * dt));
         this.vel.x = Math.sin(ang) * 6.5;
         this.vel.z = Math.cos(ang) * 6.5;
         moveMag = 6.5;

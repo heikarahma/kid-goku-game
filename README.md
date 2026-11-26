@@ -1,6 +1,6 @@
 # Dragon Ball: Beyond the Clouds (3D Open World Adventure)
 
-Game petualangan **Open World 3D Dragon Ball** yang menggunakan asset 3D asli Son Goku 69-sendi dari folder `assets/models/goku/` beserta seluruh 12 tekstur. Jelajahi dunia terbuka Gunung Paozu, Pulau Kame House, Taman Sakura, hingga Puncak Menara Karin, temukan ketujuh Bola Naga menggunakan Dragon Radar, hancurkan penghalang dengan teriakan Kamehameha, dan bangkitkan Dewa Naga Shenron untuk mengabulkan permintaanmu!
+Game petualangan **Open World 3D Dragon Ball** yang menggunakan asset 3D asli Son Goku 69-sendi beserta seluruh 12 tekstur terintegrasi (`assets/models/goku_user_dae_data.js`). Jelajahi dunia terbuka Gunung Paozu, Pulau Kame House, Taman Sakura, hingga Puncak Menara Karin, temukan ketujuh Bola Naga menggunakan Dragon Radar, hancurkan penghalang dengan teriakan Kamehameha, dan bangkitkan Dewa Naga Shenlong untuk mengabulkan 3 permintaanmu!
 
 ## 🚀 Cara Menjalankan Game
 1. Buka file [index.html](./index.html) langsung di browser Anda, atau jalankan server lokal via `node server.js` lalu buka `http://localhost:3000/`.
@@ -18,15 +18,14 @@ kid-goku-game/
 ├── vercel.json / .vercelignore     # Konfigurasi deploy produksi Vercel
 ├── assets/
 │   ├── audio/                      # File audio & bundle SFX offline (Kamehameha, Ossu)
-│   └── models/                     # Model 3D Goku, tekstur & bundle rig 69-sendi
-├── libs/                           # Library pihak ketiga (Three.js, Loaders, Tween.js, ZzFX)
-├── scripts/                        # Script utilitas konversi GLB -> base64 JS
+│   └── models/                     # Bundle rig 69-sendi Goku & 12 tekstur terintegrasi
+├── libs/                           # Library pihak ketiga (Three.js, ColladaLoader, ZzFX)
+├── scripts/                        # Self-check regresi layout mobile, combat & Shenlong
 └── src/
     ├── config/
     │   └── GameConfig.js           # Konstanta fisika, gerakan, kabut & radar
     ├── utils/
-    │   ├── MathUtils.js            # Helper damping, sudut, & Catmull-Rom spline
-    │   └── AssetLoader.js          # Pipeline pemuatan model GLB/GLTF
+    │   └── MathUtils.js            # Helper damping, sudut, & Catmull-Rom spline
     ├── models/                     # [M] State, Data, Persistence & Lore
     │   ├── GameStateModel.js       # State sesi game, Ki, Wish, Kamera, Input, Lock-On
     │   ├── PlayerModel.js          # State entitas Goku (posisi, HP, combo, bola naga)
@@ -35,7 +34,8 @@ kid-goku-game/
     ├── views/                      # [V] Tampilan CSS, 3D Scene, VFX, HUD, Radar & Audio
     │   ├── styles/main.css         # Stylesheet utama HUD, Title Screen & Modal
     │   ├── SceneView.js            # Scene Three.js, kamera sinematik, pencahayaan & kualitas HD/Lite
-    │   ├── WorldView.js            # Dunia terbuka 3D, terrain, landmark, altar & Shenron
+    │   ├── ShenlongView.js         # Rig 3D Dewa Naga Shenlong & animasi kemunculan/kepergian
+    │   ├── WorldView.js            # Dunia terbuka 3D, terrain, landmark & altar Bola Naga
     │   ├── PlayerView.js           # Rig 69-sendi Goku, pose biomekanik, Awan Kinton & Kamehameha
     │   ├── VfxView.js              # Engine VFX 3D object-pooled (zero-GC)
     │   ├── HudView.js              # Tampilan DOM HUD, Boss Bar, Toast & Modal Shenron

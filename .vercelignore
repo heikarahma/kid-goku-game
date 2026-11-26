@@ -1,13 +1,3 @@
-# Exclude raw 3D source files & unused legacy bundles from production web deploy
-assets/models/goku/source/*.blend
-assets/models/goku/source/*.blend1
-assets/models/goku/source/*.obj
-assets/models/goku/source/*.mtl
-assets/models/goku/source/*.dae
-assets/models/goku.glb
-assets/models/goku_user.glb
-assets/models/goku_model_data.js
-assets/models/goku_user_data.js
+# Exclude local dev scripts & server from production static web deploy
 scripts/
 server.js
-libs/OBJLoader.js

@@ -173,6 +173,7 @@
               ball.mesh.visible = false;
             }
             hud.syncDragonBallSlot(stolenId, false, true, worldView);
+            global.Game.Controllers.WorldController.cancelPendingSummon();
             audio.playEnemySteal();
             hud.showToast(`😱 PRARORO MEREBUT BOLA ${stolenId}★! Kejar & lawan dengan [J] / [E] / [K]!`);
           } else {
@@ -217,7 +218,7 @@
           }
           hud.showToast(`🎉 BOLA NAGA ${ballId}★ BERHASIL DIREBUT KEMBALI! (${player.collectedCount}/7)`);
           if (player.collectedCount === 7 && !state.shenron.active) {
-            setTimeout(() => worldCtrl.summonShenron(), 1300);
+            worldCtrl.scheduleShenronSummon(1300, false);
           }
         },
 
@@ -912,28 +913,38 @@
       const worldView = global.Game.Views.WorldView;
       const vfx = global.Game.Views.VfxView;
 
+      if (!this._tmpArcStart) {
+        this._tmpArcStart = new THREE.Vector3();
+        this._tmpArcEnd = new THREE.Vector3();
+      }
       if ((state.kamePhase === 'CHARGE' || state.kamePhase === 'BLAST') &&
           Math.random() < (state.kamePhase === 'BLAST' ? 0.55 : 0.32)) {
-        const lStart = pv.kameGroup.position.clone().add(
-          new THREE.Vector3((Math.random() - 0.5) * 2.2, (Math.random() - 0.5) * 2.2, (Math.random() - 0.5) * 2.2)
+        const kp = pv.kameGroup.position;
+        const lStart = this._tmpArcStart.set(
+          kp.x + (Math.random() - 0.5) * 2.2,
+          kp.y + (Math.random() - 0.5) * 2.2,
+          kp.z + (Math.random() - 0.5) * 2.2
         );
-        const lEnd = state.kamePhase === 'BLAST' && state.kameState && state.kameState.beamDir
-          ? pv.kameGroup.position.clone()
-              .addScaledVector(state.kameState.beamDir, 6 + Math.random() * 24)
-              .add(new THREE.Vector3((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4))
-          : new THREE.Vector3(
-              player.pos.x + (Math.random() - 0.5) * 4.5,
-              player.pos.y + Math.random() * 4.2,
-              player.pos.z + (Math.random() - 0.5) * 4.5
-            );
+        const lEnd = this._tmpArcEnd;
+        if (state.kamePhase === 'BLAST' && state.kameState && state.kameState.beamDir) {
+          lEnd.copy(kp)
+            .addScaledVector(state.kameState.beamDir, 6 + Math.random() * 24);
+          lEnd.x += (Math.random() - 0.5) * 4;
+          lEnd.y += (Math.random() - 0.5) * 4;
+          lEnd.z += (Math.random() - 0.5) * 4;
+        } else {
+          lEnd.set(
+            player.pos.x + (Math.random() - 0.5) * 4.5,
+            player.pos.y + Math.random() * 4.2,
+            player.pos.z + (Math.random() - 0.5) * 4.5
+          );
+        }
         vfx.spawnLightningArc(lStart, lEnd, state.kameState && state.kameState.isUltra ? 0xffe066 : 0x90f8ff, 0.13, 1.45);
       } else if (state.shenron.active && worldView.shenronGroup && Math.random() < 0.25) {
         const sp = worldView.shenronGroup.position;
-        vfx.spawnLightningArc(
-          new THREE.Vector3(sp.x + (Math.random() - 0.5) * 35, sp.y + 65, sp.z + (Math.random() - 0.5) * 35),
-          new THREE.Vector3(sp.x + (Math.random() - 0.5) * 18, sp.y + 2, sp.z + (Math.random() - 0.5) * 18),
-          0xb5ff80, 0.18, 4.5
-        );
+        this._tmpArcStart.set(sp.x + (Math.random() - 0.5) * 35, sp.y + 65, sp.z + (Math.random() - 0.5) * 35);
+        this._tmpArcEnd.set(sp.x + (Math.random() - 0.5) * 18, sp.y + 2, sp.z + (Math.random() - 0.5) * 18);
+        vfx.spawnLightningArc(this._tmpArcStart, this._tmpArcEnd, 0xb5ff80, 0.18, 4.5);
       }
     }
   };

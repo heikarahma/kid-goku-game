@@ -1035,6 +1035,7 @@ body.story-cinema #toast-msg { opacity: 0; pointer-events: none; }
   color: #80ffdb;
   pointer-events: none;
 }
+#perf-overlay.visible { display: block; }
 
 .title-credit {
   margin-top: 14px;

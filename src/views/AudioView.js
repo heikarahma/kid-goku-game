@@ -337,31 +337,41 @@ window.Sound = (() => {
         }
       } catch (e) {}
 
-      // 2. Built-in project sound folder over HTTP (supports spaces via encodeURI)
+      // 2. Embedded bundle (already loaded via assets/audio/kamehameha_sfx_data.js; avoids duplicate HTTP fetch)
+      try {
+        if (typeof window !== 'undefined' && window.PROJECT_KAME_AUDIO_B64) {
+          const buf = this._b64ToArrayBuffer(window.PROJECT_KAME_AUDIO_B64);
+          await this.loadCustomKameFromArrayBuffer(buf, window.PROJECT_KAME_AUDIO_NAME || 'Kamehameha Sound Effects.mp3');
+          return;
+        }
+      } catch (e) {}
+
+      // 3. Built-in project sound folder over HTTP fallback (supports spaces via encodeURI)
       if (typeof location !== 'undefined' && (location.protocol === 'http:' || location.protocol === 'https:')) {
         try {
           await this.prefetchProjectKame();
           if (this._prefetchedKameBuf) {
             await this.loadCustomKameFromArrayBuffer(this._prefetchedKameBuf, this._prefetchedKameLabel || 'Kamehameha Sound Effects.mp3');
-            return;
           }
         } catch (e) {}
       }
-
-      // 3. Offline file:// fallback embedded bundle generated from assets/audio/Kamehameha Sound Effects.mp3
-      try {
-        if (typeof window !== 'undefined' && window.PROJECT_KAME_AUDIO_B64) {
-          const buf = this._b64ToArrayBuffer(window.PROJECT_KAME_AUDIO_B64);
-          await this.loadCustomKameFromArrayBuffer(buf, window.PROJECT_KAME_AUDIO_NAME || 'Kamehameha Sound Effects.mp3');
-        }
-      } catch (e) {}
     },
 
     async _autoLoadOssu() {
       if (this._ossuProbeDone) return this.customOssuBuffer;
       this._ossuProbeDone = true;
 
-      // 1. Project sound folder over HTTP (supports spaces via encodeURI)
+      // 1. Embedded bundle (already loaded via assets/audio/ossu_sfx_data.js; avoids duplicate HTTP fetch)
+      try {
+        if (typeof window !== 'undefined' && window.PROJECT_OSSU_AUDIO_B64 && this.ctx) {
+          const buf = this._b64ToArrayBuffer(window.PROJECT_OSSU_AUDIO_B64);
+          this.customOssuBuffer = await this.ctx.decodeAudioData(buf);
+          this.customOssuName = window.PROJECT_OSSU_AUDIO_NAME || 'Ossu Ora Goku.wav';
+          return this.customOssuBuffer;
+        }
+      } catch (e) {}
+
+      // 2. Project sound folder over HTTP fallback (supports spaces via encodeURI)
       if (typeof location !== 'undefined' && (location.protocol === 'http:' || location.protocol === 'https:')) {
         try {
           await this.prefetchProjectOssu();
@@ -372,16 +382,6 @@ window.Sound = (() => {
           }
         } catch (e) {}
       }
-
-      // 2. Offline file:// fallback embedded bundle generated from assets/audio/Ossu Ora Goku.wav
-      try {
-        if (typeof window !== 'undefined' && window.PROJECT_OSSU_AUDIO_B64 && this.ctx) {
-          const buf = this._b64ToArrayBuffer(window.PROJECT_OSSU_AUDIO_B64);
-          this.customOssuBuffer = await this.ctx.decodeAudioData(buf);
-          this.customOssuName = window.PROJECT_OSSU_AUDIO_NAME || 'Ossu Ora Goku.wav';
-          return this.customOssuBuffer;
-        }
-      } catch (e) {}
       return null;
     },
 
@@ -551,6 +551,10 @@ window.Sound = (() => {
 
     _scheduleBgm() {
       if (!this.ctx || this.bgmMode === 'none') return;
+      // Prevent burst of hundreds of stacked oscillators after background tab resume
+      if (this.nextNoteTime < this.ctx.currentTime - 0.5) {
+        this.nextNoteTime = this.ctx.currentTime + 0.05;
+      }
       const tempo = this.bgmMode === 'nimbus' ? 136 : (this.bgmMode === 'shenron' ? 84 : 104);
       const stepDur = (60 / tempo) / 2; // eighth notes
 
@@ -1414,10 +1418,10 @@ window.Sound = (() => {
     }
   };
 
-  // Eagerly prefetch built-in sound files in browser HTTP mode
-  if (typeof window !== 'undefined' && typeof location !== 'undefined') {
-    S.prefetchProjectKame();
-    S.prefetchProjectOssu();
+  // Prefetch built-in sound files over HTTP only when embedded bundles aren't already loaded
+  if (typeof window !== 'undefined' && typeof location !== 'undefined' && (location.protocol === 'http:' || location.protocol === 'https:')) {
+    if (!window.PROJECT_KAME_AUDIO_B64) S.prefetchProjectKame();
+    if (!window.PROJECT_OSSU_AUDIO_B64) S.prefetchProjectOssu();
   }
 
   return S;

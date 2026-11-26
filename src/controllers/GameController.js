@@ -24,7 +24,6 @@
       const vfxView = global.Game.Views.VfxView;
       const hudView = global.Game.Views.HudView;
       const radarView = global.Game.Views.RadarView;
-      const assetLoader = global.Game.Utils.AssetLoader;
       const enemyCtrl = global.Game.Controllers.EnemyController;
       const guardianCtrl = global.Game.Controllers.GuardianController;
       const npcCtrl = global.Game.Controllers.NpcController;
@@ -45,9 +44,8 @@
       sceneView.cameraLook.set(cfg.defaultSpawn.x, actualStartY + 2.6, cfg.defaultSpawn.z);
       playerView.init(sceneView.scene, player);
 
-      // 4. Initialize Zero-GC Pooled 3D VFX, Asset Loader, Dragon Radar & Inputs
+      // 4. Initialize Zero-GC Pooled 3D VFX, Dragon Radar & Inputs
       vfxView.init(sceneView.scene, playerView.nimbusWispTex);
-      assetLoader.init();
       radarView.init();
       this.initMobileLayout();
       inputCtrl.init();
@@ -291,9 +289,8 @@
         onPing: (isClose) => audioView.playRadarBeep(isClose)
       });
 
-      // 9. Cinematic Camera, Tweens & WebGL Frame Render
+      // 9. Cinematic Camera & WebGL Frame Render
       sceneView.updateCamera(dt, animTime, player, state, worldView, inputMove);
-      if (typeof TWEEN !== 'undefined') TWEEN.update(now);
       sceneView.render();
     }
   };

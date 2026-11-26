@@ -7,6 +7,29 @@
   'use strict';
 
   const WorldController = {
+    _summonTimer: null,
+
+    cancelPendingSummon() {
+      if (this._summonTimer) {
+        clearTimeout(this._summonTimer);
+        this._summonTimer = null;
+      }
+    },
+
+    scheduleShenronSummon(delayMs = 3800, closeStory = false) {
+      const state = global.Game.Models.GameStateModel;
+      const player = global.Game.Models.PlayerModel;
+      if (player.collectedCount !== 7 || state.shenron.active) return;
+      this.cancelPendingSummon();
+      this._summonTimer = setTimeout(() => {
+        this._summonTimer = null;
+        if (player.collectedCount === 7 && !state.shenron.active) {
+          if (closeStory) global.Game.Controllers.StoryController.close();
+          this.summonShenron();
+        }
+      }, delayMs);
+    },
+
     getNearestDragonBall() {
       const player = global.Game.Models.PlayerModel;
       const worldView = global.Game.Views.WorldView;
@@ -65,6 +88,9 @@
           vfx.spawnShockwaveRing(new THREE.Vector3(player.pos.x, player.pos.y + 1.5, player.pos.z), 0xffe066, 10, 0.55);
           vfx.spawnDamagePopup(player.pos, npc.id === 'karin' ? 'SENZU 100%!' : 'KAME BUFF!', '#80ffdb', 4.2);
           hud.showToast(`💬 <b>${npc.name}</b><br><small>${npc.dialogue}</small>`);
+        },
+        onCooldown: (npc) => {
+          hud.showToast(`💬 <b>${npc.name}</b> · Beristirahat ${Math.ceil(npc.rewardCooldown)}d lagi sebelum buff berikutnya.`);
         }
       });
     },
@@ -111,10 +137,7 @@
             storyCtrl.show(ball.id, true);
 
             if (player.collectedCount === 7 && !state.shenron.active) {
-              setTimeout(() => {
-                storyCtrl.close();
-                this.summonShenron();
-              }, 3800);
+              this.scheduleShenronSummon(3800, true);
             }
           }
         }
@@ -292,6 +315,7 @@
     },
 
     scatterBallsAgain(silent = false) {
+      this.cancelPendingSummon();
       const player = global.Game.Models.PlayerModel;
       const worldView = global.Game.Views.WorldView;
       const audio = global.Game.Views.AudioView;

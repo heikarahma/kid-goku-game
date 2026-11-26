@@ -246,30 +246,3 @@ const ZZFX =
         return rootNoteFrequency * 2**(semitoneOffset/12);
     }
 }
-
-///////////////////////////////////////////////////////////////////////////////
-// Sound object that can precache and play ZZFX sounds
-export class ZZFXSound
-{
-    constructor(zzfxSound=[])
-    {
-        this.zzfxSound = zzfxSound;
-        
-        // extract randomness parameter from zzfxSound
-        this.randomness = zzfxSound[1] != undefined ? zzfxSound[1] : .05;
-        zzfxSound[1] = 0; // generate without frequency randomness
-        
-        // cache the sound samples
-        this.samples = ZZFX.buildSamples(...zzfxSound);
-    }
-
-    play(volume=1, pitch=1, randomnessScale=1, pan=0, loop=false)
-    {
-        if (!this.samples) return;
-
-        // play the sound
-        const playbackRate = pitch + pitch * this.randomness*randomnessScale*(Math.random()*2-1);
-        this.source = ZZFX.playSamples([this.samples], volume, playbackRate, pan, loop);
-        return this.source;
-    }
-}

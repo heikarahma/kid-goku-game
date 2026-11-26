@@ -18,7 +18,8 @@
       if (!data) return;
 
       storyModel.activeBallId = ballId;
-      storyView.renderStory(ballId, data, player.collectedCount || 1, isNewPickup);
+      const unlockedCount = Math.max(player.collectedCount || 0, this._getUnlockedIds().length) || 1;
+      storyView.renderStory(ballId, data, unlockedCount, isNewPickup);
 
       if (isNewPickup) {
         player.celebrateTimer = 2.6;
@@ -26,6 +27,12 @@
 
       clearTimeout(this._autoCloseTimer);
       this._autoCloseTimer = setTimeout(() => this.close(), 15000);
+    },
+
+    _getUnlockedIds() {
+      const collected = global.Game.Models.PlayerModel.collectedBallIds || [];
+      const saved = (global.Game.Models.SaveModel && global.Game.Models.SaveModel.data && global.Game.Models.SaveModel.data.unlockedStories) || [];
+      return Array.from(new Set([...collected, ...saved])).sort((a, b) => a - b);
     },
 
     close() {
@@ -43,16 +50,15 @@
 
     stepChapter(dir) {
       const storyModel = global.Game.Models.StoryModel;
-      const ids = global.Game.Models.PlayerModel.collectedBallIds || [];
-      if (ids.length <= 1) return;
-      const sorted = [...ids].sort((a, b) => a - b);
+      const sorted = this._getUnlockedIds();
+      if (sorted.length <= 1) return;
       const curIdx = sorted.indexOf(storyModel.activeBallId);
       const nextIdx = curIdx === -1 ? 0 : (curIdx + dir + sorted.length) % sorted.length;
       this.show(sorted[nextIdx], false);
     },
 
     openCollected(ballId) {
-      const ids = global.Game.Models.PlayerModel.collectedBallIds || [];
+      const ids = this._getUnlockedIds();
       if (ids.includes(ballId)) {
         this.show(ballId, false);
       } else {
@@ -64,5 +70,4 @@
   };
 
   global.Game.Controllers.StoryController = StoryController;
-  global.StorySystem = StoryController;
 })(window);

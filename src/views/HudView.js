@@ -78,13 +78,13 @@
     togglePerfOverlay() {
       const perfEl = document.getElementById('perf-overlay');
       if (perfEl) {
-        perfEl.style.display = perfEl.style.display === 'none' ? 'block' : 'none';
+        perfEl.classList.toggle('visible');
       }
     },
 
     updatePerfOverlay(rawDt, renderer, vfxActiveCount) {
       const perfEl = document.getElementById('perf-overlay');
-      if (!perfEl || perfEl.style.display === 'none') return;
+      if (!perfEl || !perfEl.classList.contains('visible')) return;
       const M = global.Game.Utils.Math;
       this._fpsSmooth = M.damp(this._fpsSmooth, rawDt > 0 ? (1 / rawDt) : 60, 6, rawDt);
       const info = renderer.info.render;

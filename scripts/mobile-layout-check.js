@@ -46,15 +46,25 @@ const makeEl = (id) => {
 };
 const getEl = (id) => { if (!elMap.has(id)) elMap.set(id, makeEl(id)); return elMap.get(id); };
 const store = {};
+const timers = new Map();
+let nextTimerId = 1;
 const sandbox = {
-  console, Math, Array, Object, Set, Map, Date, Number, String, Boolean, parseInt,
-  setTimeout: () => 1, clearTimeout: () => {}, requestAnimationFrame: () => 1,
+  console, Math, Array, Object, Set, Map, Date, Number, String, Boolean, parseInt, JSON,
+  setTimeout: (fn) => { const id = nextTimerId++; timers.set(id, fn); return id; },
+  clearTimeout: (id) => { timers.delete(id); },
+  requestAnimationFrame: () => 1,
   performance: { now: () => 1000 },
   innerWidth: 390, innerHeight: 844, devicePixelRatio: 2,
   localStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = String(v); } },
   addEventListener() {},
   THREE: {
-    Vector3: function(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; this.set = (a, b, c) => { this.x = a; this.y = b; this.z = c; return this; }; this.normalize = () => this; },
+    Vector3: function(x = 0, y = 0, z = 0) {
+      this.x = x; this.y = y; this.z = z;
+      this.set = (a, b, c) => { this.x = a; this.y = b; this.z = c; return this; };
+      this.copy = (v) => { this.x = v.x; this.y = v.y; this.z = v.z; return this; };
+      this.normalize = () => this;
+      this.distanceTo = (v) => Math.hypot(this.x - v.x, this.y - v.y, this.z - v.z);
+    },
     MathUtils: { clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v)), lerp: (a, b, t) => a + (b - a) * t }
   },
   document: {
@@ -225,4 +235,112 @@ assert.strictEqual(G.Models.GameStateModel.shenron.departing, false);
 assert.strictEqual(G.Views.WorldView.shenronGroup.visible, false);
 assert(!sandbox.document.body.classList.contains('shenron-summon'));
 
-console.log('MOBILE ONE-HAND LAYOUT, JOYSTICK & SHENLONG 3-WISH SELF-CHECK PASSED!');
+// 7. Audit regression checks: zzfx classic parse, F3 perf overlay, BGM stall clamp,
+//    NPC cooldown, saved Side Stories, and Praroro ball-steal vs Shenlong race
+vm.runInContext(fs.readFileSync('libs/zzfx.js', 'utf8'), sandbox, { filename: 'libs/zzfx.js' });
+assert.strictEqual(typeof sandbox.zzfx, 'function', 'libs/zzfx.js must parse in classic <script> mode');
+
+// F3 perf overlay: opens on first toggle, stays silent while hidden
+const perfEl = getEl('perf-overlay');
+perfEl.innerText = '';
+G.Views.HudView.updatePerfOverlay(0.016, { info: { render: { calls: 10, triangles: 100 } } }, 0);
+assert.strictEqual(perfEl.innerText, '', 'hidden perf overlay must not mutate DOM every frame');
+G.Views.HudView.togglePerfOverlay();
+assert(perfEl.classList.contains('visible'), 'first F3 press must open perf overlay');
+G.Views.HudView.togglePerfOverlay();
+assert(!perfEl.classList.contains('visible'), 'second F3 press must close perf overlay');
+
+// AudioView: skips duplicate HTTP prefetch when embedded SFX exist + clamps background-tab BGM catch-up
+let audioFetchCalls = 0;
+sandbox.location = { protocol: 'https:' };
+sandbox.fetch = () => { audioFetchCalls++; return Promise.resolve({ ok: false }); };
+sandbox.PROJECT_KAME_AUDIO_B64 = 'data:audio/mp3;base64,AA==';
+sandbox.PROJECT_OSSU_AUDIO_B64 = 'data:audio/wav;base64,AA==';
+vm.runInContext(fs.readFileSync('src/views/AudioView.js', 'utf8'), sandbox, { filename: 'src/views/AudioView.js' });
+assert.strictEqual(audioFetchCalls, 0, 'AudioView must not prefetch MP3/WAV when embedded SFX bundles are loaded');
+let bgmStepsFired = 0;
+const av = G.Views.AudioView;
+av.ctx = { currentTime: 200 };
+av.bgmMode = 'explore';
+av.nextNoteTime = 10; // simulated 190s background tab pause
+av._triggerBgmStep = () => { bgmStepsFired++; };
+av._scheduleBgm();
+av.ctx = null;
+assert(bgmStepsFired >= 1 && bgmStepsFired <= 3, `BGM stall clamp must prevent burst (fired ${bgmStepsFired})`);
+
+// NpcController: enforces rewardCooldown between buffs
+vm.runInContext(fs.readFileSync('src/controllers/NpcController.js', 'utf8'), sandbox, { filename: 'src/controllers/NpcController.js' });
+const npcCtrl = G.Controllers.NpcController;
+const testNpc = { id: 'karin', name: 'Master Karin', pos: new sandbox.THREE.Vector3(0, 0, 0), rewardCooldown: 0 };
+npcCtrl.npcs = [testNpc];
+npcCtrl.nearestNpc = testNpc;
+let talks = 0, cooldowns = 0;
+assert.strictEqual(npcCtrl.interact({ onTalk: () => talks++, onCooldown: () => cooldowns++ }), true);
+assert.strictEqual(npcCtrl.interact({ onTalk: () => talks++, onCooldown: () => cooldowns++ }), false);
+assert.strictEqual(talks, 1);
+assert.strictEqual(cooldowns, 1);
+npcCtrl.update(16, 1, new sandbox.THREE.Vector3(0, 0, 0));
+assert.strictEqual(npcCtrl.interact({ onTalk: () => talks++, onCooldown: () => cooldowns++ }), true);
+assert.strictEqual(talks, 2);
+
+// StoryController: archived stories saved in SaveModel stay readable after reload
+vm.runInContext(fs.readFileSync('src/models/SaveModel.js', 'utf8'), sandbox, { filename: 'src/models/SaveModel.js' });
+vm.runInContext(fs.readFileSync('src/models/StoryModel.js', 'utf8'), sandbox, { filename: 'src/models/StoryModel.js' });
+vm.runInContext(fs.readFileSync('src/controllers/StoryController.js', 'utf8'), sandbox, { filename: 'src/controllers/StoryController.js' });
+let renderedStoryBall = null;
+G.Views.StoryView = { renderStory(id) { renderedStoryBall = id; }, hide() {}, skipTypewriter() {} };
+G.Models.PlayerModel.collectedBallIds = [];
+G.Models.PlayerModel.collectedCount = 0;
+G.Models.SaveModel.unlockStory(4);
+G.Models.SaveModel.unlockStory(7);
+G.Controllers.StoryController.openCollected(4);
+assert.strictEqual(renderedStoryBall, 4, 'saved unlocked story must open even before re-collecting ball');
+G.Controllers.StoryController.stepChapter(1);
+assert.strictEqual(renderedStoryBall, 7, 'stepChapter must navigate across saved unlocked stories');
+
+// CombatController: block protects balls; unblocked steal cancels pending Shenlong summon; recovery re-schedules
+vm.runInContext(fs.readFileSync('src/controllers/CombatController.js', 'utf8'), sandbox, { filename: 'src/controllers/CombatController.js' });
+G.Views.AudioView.playCombatHit = () => {};
+G.Views.AudioView.playEnemySteal = () => {};
+G.Views.AudioView.playBallCollect = () => {};
+G.Views.WorldView.dragonBalls = [1, 2, 3, 4, 5, 6, 7].map(id => ({ id, collected: true, stolenByEnemy: false, mesh: { visible: false } }));
+G.Views.WorldView.altarPedestals = [];
+G.Models.PlayerModel.collectedBallIds = [1, 2, 3, 4, 5, 6, 7];
+G.Models.PlayerModel.collectedCount = 7;
+G.Models.PlayerModel.isNimbus = false;
+G.Models.PlayerModel.invulnTimer = 0;
+G.Models.PlayerModel.hp = 100;
+G.Models.GameStateModel.kamePhase = 'NONE';
+G.Models.GameStateModel.shenron.active = false;
+G.Controllers.EnemyController.stolenBallId = null;
+
+const hooks = G.Controllers.CombatController.getEnemyCombatHooks();
+// Guard blocks steal
+G.Models.PlayerModel.isBlocking = true;
+assert.strictEqual(hooks.onHitPlayer({ x: 1, z: 0 }), null, 'blocking must prevent Praroro from stealing a ball');
+assert.strictEqual(G.Models.PlayerModel.collectedCount, 7);
+
+// Pending Shenlong summon gets cancelled if Praroro steals 7th ball before timer fires
+timers.clear();
+wc.scheduleShenronSummon(3800, false);
+assert(wc._summonTimer !== null, 'scheduleShenronSummon must arm _summonTimer');
+G.Models.PlayerModel.isBlocking = false;
+G.Models.PlayerModel.invulnTimer = 0;
+const stolenId = hooks.onHitPlayer({ x: 1, z: 0 });
+assert.strictEqual(stolenId, 7);
+assert.strictEqual(G.Models.PlayerModel.collectedCount, 6);
+assert.strictEqual(G.Views.WorldView.dragonBalls[6].stolenByEnemy, true);
+assert.strictEqual(wc._summonTimer, null, 'stealing a ball must cancel pending Shenlong summon timer');
+for (const fn of [...timers.values()]) fn();
+assert.strictEqual(G.Models.GameStateModel.shenron.active, false, 'flushing timers after steal must not summon Shenlong');
+
+// Recovering the stolen 7th ball restores count and schedules Shenlong summon cleanly
+timers.clear();
+hooks.onBallRecovered(7, { x: 0, y: 14, z: 0 });
+assert.strictEqual(G.Models.PlayerModel.collectedCount, 7);
+assert.strictEqual(G.Views.WorldView.dragonBalls[6].stolenByEnemy, false);
+assert(wc._summonTimer !== null, 'recovering 7th ball must schedule Shenlong summon');
+for (const fn of [...timers.values()]) fn();
+assert.strictEqual(G.Models.GameStateModel.shenron.active, true, 'scheduled Shenlong summon must activate at 7/7 balls');
+
+console.log('ALL LAYOUT, COMBAT, AUDIO, STORY, NPC & SHENLONG SELF-CHECKS PASSED!');

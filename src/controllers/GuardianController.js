@@ -338,7 +338,8 @@
 
         let remove = pr.life <= 0;
         if (!remove && !pr.reflected) {
-          const pCenter = new THREE.Vector3(player.pos.x, player.pos.y + 1.9, player.pos.z);
+          if (!this._tmpPlayerCenter) this._tmpPlayerCenter = new THREE.Vector3();
+          const pCenter = this._tmpPlayerCenter.set(player.pos.x, player.pos.y + 1.9, player.pos.z);
           if (pr.mesh.position.distanceTo(pCenter) < 1.85) {
             if (player.perfectParryTimer > 0) {
               // PERFECT PARRY REFLECTS LASER RIGHT BACK AT DRONE!
@@ -370,5 +371,4 @@
   if (global.Game && global.Game.Controllers) {
     global.Game.Controllers.GuardianController = GuardianSystem;
   }
-  global.GuardianSystem = GuardianSystem;
 })(window);

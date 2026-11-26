@@ -152,31 +152,40 @@
       if (!gameState.started) {
         // Gentle Heroic Title Orbit around Kid Goku
         const orbitAng = animTime * 0.16;
-        const desiredCam = new THREE.Vector3(
+        if (!this._tmpCamDesired) {
+          this._tmpCamDesired = new THREE.Vector3();
+          this._tmpCamTarget = new THREE.Vector3();
+        }
+        const desiredCam = this._tmpCamDesired.set(
           player.pos.x + Math.sin(orbitAng) * 11.5,
           player.pos.y + 4.8,
           player.pos.z + Math.cos(orbitAng) * 11.5
         );
         this.camera.position.lerp(desiredCam, M.dampFactor(4, dt));
         this.cameraLook.lerp(
-          new THREE.Vector3(player.pos.x - 2.2, player.pos.y + 2.4, player.pos.z),
+          this._tmpCamTarget.set(player.pos.x - 2.2, player.pos.y + 2.4, player.pos.z),
           M.dampFactor(5, dt)
         );
         this.camera.lookAt(this.cameraLook);
       } else if (gameState.shenron.active) {
         // Silky-smooth low-to-high cinematic tilt tracking Shenlong's emergence above Wish Modal
         const sPos = worldView.shenronGroup.position;
-        const dirToShenron = new THREE.Vector3().subVectors(sPos, player.pos).normalize();
+        if (!this._tmpDir) {
+          this._tmpDir = new THREE.Vector3();
+          this._tmpSide = new THREE.Vector3();
+          this._tmpCamDesired = new THREE.Vector3();
+        }
+        const dirToShenron = this._tmpDir.subVectors(sPos, player.pos).normalize();
         const isPortrait = this.camera.aspect < 0.85;
         const u = Math.min(1, (gameState.shenron.timer || 0) / 3.2);
         const riseEase = u * u * (3 - 2 * u);
         const depPull = gameState.shenron.departing ? Math.min(1, (gameState.shenron.departTimer || 0) / 1.35) : 0;
 
-        const sideOffset = new THREE.Vector3(-dirToShenron.z, 0, dirToShenron.x).multiplyScalar(
+        const sideOffset = this._tmpSide.set(-dirToShenron.z, 0, dirToShenron.x).multiplyScalar(
           (isPortrait ? 4.5 : 6.5) * (0.4 + 0.6 * riseEase)
         );
         const backDist = (isPortrait ? -7 : -5) - riseEase * 3.2 - depPull * 4;
-        const desiredCam = new THREE.Vector3()
+        const desiredCam = this._tmpCamDesired
           .copy(player.pos)
           .addScaledVector(dirToShenron, backDist)
           .add(sideOffset);
