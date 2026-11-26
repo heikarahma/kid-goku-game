@@ -238,6 +238,9 @@
         }
       }, 22);
 
+      const navEl = modal.querySelector ? modal.querySelector('.story-nav') : null;
+      if (navEl) navEl.style.display = collectedCount > 1 ? 'flex' : 'none';
+
       modal.classList.add('open');
       if (this._rafId) cancelAnimationFrame(this._rafId);
       this._rafId = requestAnimationFrame(() => this._drawStageFrame());

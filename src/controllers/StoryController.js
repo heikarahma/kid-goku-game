@@ -44,7 +44,7 @@
     stepChapter(dir) {
       const storyModel = global.Game.Models.StoryModel;
       const ids = global.Game.Models.PlayerModel.collectedBallIds || [];
-      if (!ids.length) return;
+      if (ids.length <= 1) return;
       const sorted = [...ids].sort((a, b) => a - b);
       const curIdx = sorted.indexOf(storyModel.activeBallId);
       const nextIdx = curIdx === -1 ? 0 : (curIdx + dir + sorted.length) % sorted.length;

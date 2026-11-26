@@ -128,18 +128,36 @@
         }
       }
 
-      // Sync mobile smart context button: Descend on Nimbus vs Guard/Parry on foot
+      // Sync mobile smart buttons only when Nimbus state changes (zero 60fps DOM churn)
       if (this._lastNimbusContext !== player.isNimbus) {
         this._lastNimbusContext = player.isNimbus;
+        const setTouchLabel = (btn, ico, lbl, title, aria) => {
+          if (!btn) return;
+          btn.innerHTML = `<span class="tb-ico">${ico}</span><span class="tb-lbl">${lbl}</span>`;
+          btn.title = title;
+          if (btn.setAttribute) btn.setAttribute('aria-label', aria);
+        };
         const ctxBtn = document.getElementById('touch-context-btn');
-        if (ctxBtn) {
-          ctxBtn.innerText = player.isNimbus ? '⬇' : '🛡️';
-          ctxBtn.title = player.isNimbus ? 'Turun Awan Kinton' : 'Tangkis / Perfect Parry';
-          if (ctxBtn.setAttribute) {
-            ctxBtn.setAttribute('aria-label', player.isNimbus ? 'Terbang turun Awan Kinton' : 'Tangkis atau Parry');
-          }
-          ctxBtn.classList.toggle('is-descend', player.isNimbus);
-        }
+        setTouchLabel(
+          ctxBtn,
+          player.isNimbus ? '⬇' : '🛡️',
+          player.isNimbus ? 'Turun' : 'Tangkis',
+          player.isNimbus ? 'Turun Awan Kinton' : 'Tangkis / Perfect Parry',
+          player.isNimbus ? 'Terbang turun Awan Kinton' : 'Tangkis atau Parry'
+        );
+        if (ctxBtn) ctxBtn.classList.toggle('is-descend', player.isNimbus);
+
+        const jumpBtn = document.getElementById('touch-jump');
+        setTouchLabel(
+          jumpBtn,
+          '⬆',
+          player.isNimbus ? 'Naik' : 'Lompat',
+          player.isNimbus ? 'Terbang Naik' : 'Lompat (2x Salto)',
+          player.isNimbus ? 'Terbang naik Awan Kinton' : 'Lompat'
+        );
+
+        const nimbusBtn = document.getElementById('touch-nimbus-btn');
+        if (nimbusBtn) nimbusBtn.classList.toggle('is-active', player.isNimbus);
       }
     },
 
@@ -208,7 +226,10 @@
       if (!npcPromptEl) return;
       if (nearNpc && gameStarted && !shenronActive) {
         npcPromptEl.style.display = 'block';
-        npcPromptEl.innerText = `💬 Tekan [T] Bicara dengan ${nearNpc.name}`;
+        const isMobile = typeof window !== 'undefined' && window.innerWidth <= 900;
+        npcPromptEl.innerText = isMobile
+          ? `💬 Tap Bicara · ${nearNpc.name}`
+          : `💬 Tekan [T] Bicara dengan ${nearNpc.name}`;
       } else {
         npcPromptEl.style.display = 'none';
       }

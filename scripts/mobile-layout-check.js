@@ -7,10 +7,10 @@ const html = fs.readFileSync('index.html', 'utf8');
 const css = fs.readFileSync('src/views/styles/main.css', 'utf8');
 
 // 1. Verify required mobile DOM hooks & CSS rules exist
-for (const id of ['touch-joystick', 'touch-stick-knob', 'touch-jump', 'touch-context-btn', 'hand-mode-btn', 'radar-canvas']) {
+for (const id of ['touch-joystick', 'touch-stick-knob', 'touch-jump', 'touch-context-btn', 'touch-nimbus-btn', 'hand-mode-btn', 'radar-canvas']) {
   assert(html.includes(`id="${id}"`), `Missing #${id} in index.html`);
 }
-for (const cls of ['mobile-one-right', 'mobile-one-left', 'mobile-two-hand', 'viewport-fit=cover']) {
+for (const cls of ['mobile-one-right', 'mobile-one-left', 'mobile-two-hand', 'story-cinema #hud-root', 'viewport-fit=cover']) {
   assert(css.includes(cls) || html.includes(cls), `Missing mobile rule/meta: ${cls}`);
 }
 
@@ -142,19 +142,28 @@ assert.strictEqual(G.Models.GameStateModel.keys.space, false);
 
 // Context button: Guard/Parry on foot -> Descend on Nimbus, never sticks
 const ctxEl = getEl('touch-context-btn');
+const nimbusEl = getEl('touch-nimbus-btn');
 G.Models.PlayerModel.isNimbus = false;
 ctxEl.emit('pointerdown', {});
 assert.strictEqual(G.Models.GameStateModel.keys.b, true);
 assert(G.Models.PlayerModel.perfectParryTimer > 0);
+assert(ctxEl.classList.contains('pressed'));
 ctxEl.emit('pointerleave', {});
 assert.strictEqual(G.Models.GameStateModel.keys.b, false);
+assert(!ctxEl.classList.contains('pressed'));
 
 G.Models.PlayerModel.isNimbus = true;
 G.Views.HudView.updateVitals(G.Models.PlayerModel, G.Models.GameStateModel.keys, { getSurfaceType: () => 'grass' }, false);
-assert.strictEqual(ctxEl.innerText, '⬇');
+assert(ctxEl.innerHTML.includes('⬇') && ctxEl.innerHTML.includes('Turun'), 'context btn should show Descend on Nimbus');
+assert(jumpEl.innerHTML.includes('Naik'), 'jump btn should show Naik on Nimbus');
+assert(nimbusEl.classList.contains('is-active'), 'nimbus btn should highlight while riding');
 ctxEl.emit('pointerdown', {});
 assert.strictEqual(G.Models.GameStateModel.keys.c, true);
 ctxEl.emit('pointercancel', {});
 assert.strictEqual(G.Models.GameStateModel.keys.c, false);
+
+// Mobile NPC prompt uses tap wording instead of keyboard [T]
+G.Views.HudView.updateNpcPrompt({ name: 'Kakek Gohan' }, true, false);
+assert(getEl('npc-prompt').innerText.includes('Tap'), 'mobile NPC prompt should say Tap instead of [T]');
 
 console.log('MOBILE ONE-HAND LAYOUT & JOYSTICK SELF-CHECK PASSED!');

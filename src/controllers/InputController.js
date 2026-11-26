@@ -241,44 +241,48 @@
         });
       }
 
-      // Jump / Fly Up button (releases safely on cancel/leave so Nimbus never sticks climbing)
-      const touchJump = document.getElementById('touch-jump');
-      if (touchJump) {
-        touchJump.addEventListener('pointerdown', e => {
+      const bindHoldButton = (el, onDown, onUp) => {
+        if (!el) return;
+        el.addEventListener('pointerdown', e => {
           e.preventDefault();
           global.Game.Views.AudioView.init();
+          el.classList.add('pressed');
+          onDown();
+        });
+        const release = e => {
+          e.preventDefault();
+          el.classList.remove('pressed');
+          onUp();
+        };
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => el.addEventListener(type, release));
+      };
+
+      // Jump / Fly Up button
+      bindHoldButton(
+        document.getElementById('touch-jump'),
+        () => {
           keys.space = true;
           player.jumpBuffer = 0.16;
-        });
-        ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => {
-          touchJump.addEventListener(type, e => {
-            e.preventDefault();
-            keys.space = false;
-          });
-        });
-      }
+        },
+        () => { keys.space = false; }
+      );
 
       // Smart Context Hold Button: Guard/Parry on foot, Descend when riding Awan Kinton
-      const ctxBtn = document.getElementById('touch-context-btn');
-      if (ctxBtn) {
-        ctxBtn.addEventListener('pointerdown', e => {
-          e.preventDefault();
-          global.Game.Views.AudioView.init();
+      bindHoldButton(
+        document.getElementById('touch-context-btn'),
+        () => {
           if (player.isNimbus) {
             keys.c = true;
           } else {
             if (!keys.b) player.perfectParryTimer = 0.28;
             keys.b = true;
           }
-        });
-        ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => {
-          ctxBtn.addEventListener(type, e => {
-            e.preventDefault();
-            keys.c = false;
-            keys.b = false;
-          });
-        });
-      }
+        },
+        () => {
+          keys.c = false;
+          keys.b = false;
+        }
+      );
     },
 
     _bindTouchCamera() {
@@ -371,7 +375,22 @@
       };
       document.querySelectorAll('[data-action]').forEach(btn => {
         const action = btn.getAttribute('data-action');
-        if (actionMap[action]) {
+        if (!actionMap[action]) return;
+        const isTouchBtn = btn.classList && btn.classList.contains('touch-btn');
+        if (isTouchBtn) {
+          // Instant contact trigger on mobile (prevents missed rapid taps from slight thumb slide)
+          let lastPointerAt = 0;
+          btn.addEventListener('pointerdown', e => {
+            e.preventDefault();
+            lastPointerAt = Date.now();
+            global.Game.Views.AudioView.init();
+            actionMap[action]();
+          });
+          btn.addEventListener('click', () => {
+            if (Date.now() - lastPointerAt < 400) return;
+            actionMap[action]();
+          });
+        } else {
           btn.addEventListener('click', actionMap[action]);
         }
       });

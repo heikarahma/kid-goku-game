@@ -36,7 +36,12 @@
         player.vel.y = Math.max(player.vel.y, 11);
         player.isGrounded = false;
         vfx.spawnShockwaveRing(new THREE.Vector3(player.pos.x, player.pos.y + 0.5, player.pos.z), 0xffd166, 9, 0.55);
-        hud.showToast('☁️ Awan Kinton Dipanggil! [Spasi] Naik · [C] Turun · [Shift] Turbo!');
+        const isMobile = typeof window !== 'undefined' && window.innerWidth <= 900;
+        hud.showToast(
+          isMobile
+            ? '☁️ Awan Kinton! Tahan ⬆ Naik · ⬇ Turun · Dorong penuh untuk Turbo!'
+            : '☁️ Awan Kinton Dipanggil! [Spasi] Naik · [C] Turun · [Shift] Turbo!'
+        );
       } else {
         pv.nimbusGroup.visible = false;
         audio.setBgmMode('explore');
