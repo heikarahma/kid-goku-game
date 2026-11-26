@@ -14,7 +14,7 @@
     content="Mainkan langsung di browser (PC & HP)! Jelajahi Gunung Paozu, Kame House, & Menara Karin, temukan 7 Bola Naga, dan bangkitkan Shenron.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="src/views/styles/main.css?v=7">
+  <link rel="stylesheet" href="src/views/styles/main.css?v=9">
   <title>Dragon Ball: Beyond the Clouds - Open World 3D Adventure</title>
 </head>
 
@@ -60,7 +60,7 @@
         <span><b>Drag Mouse / Sentuh</b> Kamera</span>
       </div>
       <div class="title-credit">
-        Non-Commercial Fan Tribute · Powered by Open-Source Three.js, Tween.js &amp; ZzFX
+        Non-Commercial Fan Tribute · Powered by Open-Source Three.js &amp; ZzFX
       </div>
     </div>
   </div>
@@ -68,21 +68,26 @@
   <!-- Open World HUD -->
   <div id="hud-root">
     <div id="hud-top">
-      <div class="hud-card">
-        <div class="title-banner">
-          <span>🐉 7 BOLA NAGA</span>
-          <span class="region-pill" id="region-pill">📍 Lembah Gunung Paozu</span>
-          <span class="wish-pill" id="wish-pill">✨ BERKAH SHENRON</span>
+      <div class="hud-left-stack">
+        <div class="hud-card">
+          <div class="title-banner">
+            <span>🐉 7 BOLA NAGA</span>
+            <span class="region-pill" id="region-pill">📍 Lembah Gunung Paozu</span>
+            <button class="bp-pill" id="bp-pill" title="Buka Jurnal Petualangan [L]">⚡ BP 10</button>
+            <span class="time-pill" id="time-pill">☀️ Siang</span>
+            <span class="wish-pill" id="wish-pill">✨ BERKAH SHENLONG</span>
+          </div>
+          <div id="db-collector" title="Klik Bola Naga yang sudah terkumpul untuk membaca ulang Side Story-nya">
+            <div class="db-slot" id="db-1" data-ball-id="1">1★</div>
+            <div class="db-slot" id="db-2" data-ball-id="2">2★</div>
+            <div class="db-slot" id="db-3" data-ball-id="3">3★</div>
+            <div class="db-slot" id="db-4" data-ball-id="4">4★</div>
+            <div class="db-slot" id="db-5" data-ball-id="5">5★</div>
+            <div class="db-slot" id="db-6" data-ball-id="6">6★</div>
+            <div class="db-slot" id="db-7" data-ball-id="7">7★</div>
+          </div>
         </div>
-        <div id="db-collector" title="Klik Bola Naga yang sudah terkumpul untuk membaca ulang Side Story-nya">
-          <div class="db-slot" id="db-1" data-ball-id="1">1★</div>
-          <div class="db-slot" id="db-2" data-ball-id="2">2★</div>
-          <div class="db-slot" id="db-3" data-ball-id="3">3★</div>
-          <div class="db-slot" id="db-4" data-ball-id="4">4★</div>
-          <div class="db-slot" id="db-5" data-ball-id="5">5★</div>
-          <div class="db-slot" id="db-6" data-ball-id="6">6★</div>
-          <div class="db-slot" id="db-7" data-ball-id="7">7★</div>
-        </div>
+        <div id="quest-tracker"></div>
       </div>
 
       <div class="hud-card" id="stats-card">
@@ -103,6 +108,10 @@
         <div class="hud-icon-row">
           <button class="hud-mini-btn" id="scatter-btn" title="Sebar ulang 7 Bola Naga">🔄<span class="btn-txt">
               Sebar</span></button>
+          <button class="hud-mini-btn senzu-mini" id="senzu-btn" title="Makan Kacang Senzu (HP/Ki 100%) [U]"
+            aria-label="Makan Kacang Senzu">🫘 1</button>
+          <button class="hud-mini-btn" id="journal-btn" title="Jurnal Petualangan & Misi [L]"
+            aria-label="Jurnal Petualangan">📖</button>
           <button class="hud-mini-btn" id="hand-mode-btn" title="Ganti Layout HP (1 Tangan Kanan / Kiri / 2 Tangan)"
             aria-label="Ganti mode tangan">✋ 1T</button>
           <button class="hud-mini-btn" id="gfx-btn" title="Ganti Kualitas Grafik (High / Lite untuk HP)">⚙️ HD</button>
@@ -148,7 +157,8 @@
         <div><span class="key-badge">J</span>/<span class="key-badge">Klik</span> <b>Kombo 4-Hit</b> · <span
             class="key-badge">B</span> Tangkis / <b>Parry</b> · <span class="key-badge">K</span> <b>Kamehameha!</b>
         </div>
-        <div><span class="key-badge">Tab</span> <b>Lock-On</b> · <span class="key-badge">T</span> Bicara NPC · <span
+        <div><span class="key-badge">Tab</span> <b>Lock-On</b> · <span class="key-badge">T</span> Interaksi · <span
+            class="key-badge">U</span> <b>Senzu</b> · <span class="key-badge">L</span> <b>Jurnal</b> · <span
             class="key-badge">G</span> Ossu · <span class="key-badge">R</span> Pindai · <span class="key-badge">H</span>
           Tutup</div>
       </div>
@@ -206,9 +216,14 @@
     </div>
   </div>
 
-  <!-- Notification Toast, NPC Prompt & Pro Dev Telemetry Overlay -->
+  <!-- Notification Toast, Discovery Banner, Contextual Prompt & Dev Telemetry -->
   <div id="toast-msg"></div>
-  <div id="npc-prompt">💬 Tekan [T] Bicara</div>
+  <div id="discovery-banner">
+    <div class="disc-kicker">WILAYAH BARU DITEMUKAN</div>
+    <div class="disc-title" id="discovery-title">🏠 Rumah Gunung Paozu</div>
+    <div class="disc-sub" id="discovery-sub">1/7 Landmark · +45 BP</div>
+  </div>
+  <div id="npc-prompt">💬 Tekan [T] Interaksi</div>
   <div id="perf-overlay">FPS: 60</div>
 
   <!-- Cinema Letterbox Bars for Side Story Cutscene -->
@@ -232,6 +247,14 @@
       </div>
       <div class="story-body" id="story-body" title="Klik untuk tampilkan teks langsung"></div>
       <div class="story-quote" id="story-quote"></div>
+      <div class="story-choices" id="story-choices">
+        <div class="story-choices-lbl">✨ PILIH SIKAP GOKU:</div>
+        <div class="story-choices-row">
+          <button class="story-choice-btn" id="story-choice-a"></button>
+          <button class="story-choice-btn" id="story-choice-b"></button>
+        </div>
+        <div class="story-choice-result" id="story-choice-result"></div>
+      </div>
       <div class="story-footer">
         <div class="story-nav">
           <button class="story-nav-btn" id="story-prev-btn">◀ Bab Sebelumnya</button>
@@ -239,6 +262,31 @@
         </div>
         <button class="story-close-btn" id="story-close-btn">Lanjutkan Petualangan ▶</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Campfire Cooking & Time-Skip Modal -->
+  <div id="campfire-modal" class="adv-modal">
+    <div class="adv-modal-box">
+      <div class="adv-modal-head">
+        <span>🔥 API UNGGUN GUNUNG PAOZU</span>
+        <button class="adv-close-btn" id="campfire-close-btn" aria-label="Tutup">✕</button>
+      </div>
+      <div class="adv-btn-stack">
+        <button class="adv-action-card" id="campfire-cook-btn"></button>
+        <button class="adv-action-card" id="campfire-rest-btn"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Adventure Journal Modal (BP, Quests, Trials, Landmarks) -->
+  <div id="journal-modal" class="adv-modal">
+    <div class="adv-modal-box journal-box">
+      <div class="adv-modal-head">
+        <span>📖 JURNAL PETUALANGAN SON GOKU</span>
+        <button class="adv-close-btn" id="journal-close-btn" aria-label="Tutup">✕</button>
+      </div>
+      <div id="journal-body"></div>
     </div>
   </div>
 
@@ -301,32 +349,34 @@
   <script src="src/utils/TerrainPhysics.js?v=8"></script>
 
   <!-- 4. MVC — Models -->
-  <script src="src/models/SaveModel.js?v=7"></script>
-  <script src="src/models/StoryModel.js?v=5"></script>
-  <script src="src/models/GameStateModel.js?v=8"></script>
+  <script src="src/models/SaveModel.js?v=9"></script>
+  <script src="src/models/StoryModel.js?v=9"></script>
+  <script src="src/models/AdventureModel.js?v=9"></script>
+  <script src="src/models/GameStateModel.js?v=9"></script>
   <script src="src/models/PlayerModel.js?v=5"></script>
 
   <!-- 5. MVC — Views -->
-  <script src="src/views/AudioView.js?v=8"></script>
+  <script src="src/views/AudioView.js?v=9"></script>
   <script src="src/views/VfxView.js?v=7"></script>
-  <script src="src/views/HudView.js?v=7"></script>
-  <script src="src/views/RadarView.js?v=8"></script>
-  <script src="src/views/StoryView.js?v=5"></script>
+  <script src="src/views/HudView.js?v=9"></script>
+  <script src="src/views/RadarView.js?v=9"></script>
+  <script src="src/views/StoryView.js?v=9"></script>
   <script src="src/views/ShenlongView.js?v=7"></script>
-  <script src="src/views/WorldView.js?v=8"></script>
-  <script src="src/views/SceneView.js?v=7"></script>
+  <script src="src/views/WorldView.js?v=9"></script>
+  <script src="src/views/SceneView.js?v=9"></script>
   <script src="src/views/PlayerView.js?v=5"></script>
 
   <!-- 6. MVC — Controllers & Application Bootstrap -->
-  <script src="src/controllers/EnemyController.js?v=8"></script>
+  <script src="src/controllers/EnemyController.js?v=9"></script>
   <script src="src/controllers/GuardianController.js?v=8"></script>
   <script src="src/controllers/NpcController.js?v=7"></script>
-  <script src="src/controllers/StoryController.js?v=8"></script>
-  <script src="src/controllers/CombatController.js?v=8"></script>
-  <script src="src/controllers/PlayerController.js?v=8"></script>
-  <script src="src/controllers/WorldController.js?v=8"></script>
-  <script src="src/controllers/InputController.js?v=5"></script>
-  <script src="src/controllers/GameController.js?v=8"></script>
+  <script src="src/controllers/StoryController.js?v=9"></script>
+  <script src="src/controllers/AdventureController.js?v=9"></script>
+  <script src="src/controllers/CombatController.js?v=9"></script>
+  <script src="src/controllers/PlayerController.js?v=9"></script>
+  <script src="src/controllers/WorldController.js?v=9"></script>
+  <script src="src/controllers/InputController.js?v=9"></script>
+  <script src="src/controllers/GameController.js?v=9"></script>
 </body>
 
 </html>

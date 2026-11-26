@@ -127,13 +127,17 @@
       }
 
       const poleDir = new THREE.Vector3(fwdX, 0, fwdZ);
+      const advCtrl = global.Game.Controllers.AdventureController;
       worldView.destructibles.forEach(d => {
         if (!d.destroyed && player.pos.distanceTo(d.pos) < d.radius + 5.5) {
           worldView.shatterDestructible(d, sceneView.scene, new THREE.Vector3(poleDir.x, 0.4, poleDir.z));
+          if (advCtrl && advCtrl.onDestructibleShattered) advCtrl.onDestructibleShattered(d);
           audio.playBoulderDestroy();
           state.ki = Math.min(100, state.ki + 25);
         }
       });
+      if (advCtrl && advCtrl.checkRrDropHit) advCtrl.checkRrDropHit(player.pos, 7.5);
+      if (advCtrl && advCtrl.tryCatchFishByAttack) advCtrl.tryCatchFishByAttack(player.pos, 7.5);
       enemyCtrl.checkMeleeHit(player.pos, 7.8, poleDir, 30, true, combatCtrl.getEnemyCombatHooks());
 
       hud.showToast('⚡ NYOI-BO, MEMANJANG!! (Salto Tongkat Ajaib)');
@@ -176,7 +180,8 @@
 
       player.dashDir.set(dx, 0, dz).normalize();
       player.dashTimer = 0.22;
-      player.dashCooldown = 0.55;
+      const adv = global.Game.Models.AdventureModel;
+      player.dashCooldown = 0.55 * (adv ? adv.getDashCooldownMultiplier() : 1.0);
       player.invulnTimer = Math.max(player.invulnTimer, 0.28);
       const dashSpd = player.isNimbus ? 135 : 64;
       player.vel.x = dx * dashSpd;
@@ -208,8 +213,15 @@
 
       state.isGreetingPlaying = true;
       state.greetingStartTime = performance.now();
-      audio.playOssu();
-      hud.showToast("👋 'Ossu! Ora Goku!' (Halo, Aku Son Goku!)");
+      const adv = global.Game.Models.AdventureModel;
+      const advCtrl = global.Game.Controllers.AdventureController;
+      const player = global.Game.Models.PlayerModel;
+      if (adv && advCtrl && player && Math.hypot(player.pos.x - adv.DINO_POS.x, player.pos.z - adv.DINO_POS.z) < 20) {
+        advCtrl.greetDinosaur();
+      } else {
+        audio.playOssu();
+        hud.showToast("👋 'Ossu! Ora Goku!' (Halo, Aku Son Goku!)");
+      }
       clearTimeout(this._greetingTimer);
       this._greetingTimer = setTimeout(() => {
         state.isGreetingPlaying = false;
@@ -277,8 +289,10 @@
       }
       player.nimbusBoostTimer = Math.max(0, player.nimbusBoostTimer - dt);
 
-      const wishSpeedMul = state.wishSuperAura ? 1.45 : 1.0;
-      const nimbusWishMul = (state.wishInfiniteNimbus || state.wishSuperAura) ? 1.35 : 1.0;
+      const adv = global.Game.Models.AdventureModel;
+      const foodSpd = adv ? adv.getSpeedMultiplier() : 1.0;
+      const wishSpeedMul = (state.wishSuperAura ? 1.45 : 1.0) * foodSpd;
+      const nimbusWishMul = ((state.wishInfiniteNimbus || state.wishSuperAura) ? 1.35 : 1.0) * foodSpd;
 
       const sprintHeld = state.isSprintHeld();
 

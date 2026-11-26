@@ -241,9 +241,43 @@
       const navEl = modal.querySelector ? modal.querySelector('.story-nav') : null;
       if (navEl) navEl.style.display = collectedCount > 1 ? 'flex' : 'none';
 
+      this.renderChoices(ballId, data);
+
       modal.classList.add('open');
       if (this._rafId) cancelAnimationFrame(this._rafId);
       this._rafId = requestAnimationFrame(() => this._drawStageFrame());
+    },
+
+    renderChoices(ballId, data) {
+      const box = document.getElementById('story-choices');
+      const btnA = document.getElementById('story-choice-a');
+      const btnB = document.getElementById('story-choice-b');
+      const resEl = document.getElementById('story-choice-result');
+      if (!box || !btnA || !btnB || !resEl) return;
+
+      if (!data || !data.choices) {
+        box.style.display = 'none';
+        return;
+      }
+      box.style.display = 'flex';
+      const adv = global.Game && global.Game.Models && global.Game.Models.AdventureModel;
+      const picked = adv ? adv.getStoryChoice(ballId) : null;
+
+      [ ['A', btnA], ['B', btnB] ].forEach(([key, btn]) => {
+        const ch = data.choices[key];
+        btn.innerHTML = `<strong>${ch.label}</strong><small>${ch.rewardText}</small>`;
+        btn.disabled = !!picked;
+        btn.classList.toggle('is-chosen', picked === key);
+        btn.classList.toggle('is-dim', !!picked && picked !== key);
+      });
+
+      if (picked && data.choices[picked]) {
+        resEl.innerText = `✨ ${data.choices[picked].epilogue}`;
+        resEl.style.display = 'block';
+      } else {
+        resEl.innerText = '';
+        resEl.style.display = 'none';
+      }
     },
 
     skipTypewriter() {

@@ -138,6 +138,8 @@
 
             hud.showToast(`⭐ BOLA NAGA BINTANG ${ball.id} DITEMUKAN! (${player.collectedCount}/7)<br><small>${ball.name} · ${ball.region}</small>`);
             saveModel.unlockStory(ball.id);
+            const advCtrl = global.Game.Controllers.AdventureController;
+            if (advCtrl && advCtrl.onDragonBallCollected) advCtrl.onDragonBallCollected(ball.id);
             storyCtrl.show(ball.id, true);
 
             if (player.collectedCount === 7 && !state.shenron.active) {
@@ -163,6 +165,8 @@
           vfx.spawnShockwaveRing(ring.pos, 0x00e5ff, 14, 0.6);
           vfx.spawnDamagePopup(ring.pos, `RING x${player.ringChainCount}!`, '#72efdd', 4.5);
           hud.showToast(`💨 CINCIN LANGIT CHAIN x${player.ringChainCount}! (Rekor: x${saveModel.data.bestRingChain}) · Ki Penuh!`);
+          const advCtrl = global.Game.Controllers.AdventureController;
+          if (advCtrl && advCtrl.onSkyRingPassed) advCtrl.onSkyRingPassed(i);
         }
       }
     },

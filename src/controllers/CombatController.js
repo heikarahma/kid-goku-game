@@ -316,7 +316,10 @@
         if (!player.meleeHitDone && player.meleeTimer <= player.meleeDuration * 0.56) {
           player.meleeHitDone = true;
           const hitDir = new THREE.Vector3(Math.sin(player.rotY), 0, Math.cos(player.rotY)).normalize();
-          const stepDmg = [18, 22, 32, 46][player.meleeStep - 1] || 18;
+          const adv = global.Game.Models.AdventureModel;
+          const advCtrl = global.Game.Controllers.AdventureController;
+          const dmgMul = adv ? adv.getDamageMultiplier() : 1.0;
+          const stepDmg = Math.round(([18, 22, 32, 46][player.meleeStep - 1] || 18) * dmgMul);
           const reach = player.meleeStep === 4 ? 7.8 : (player.meleeStep === 3 ? 6.4 : 5.4);
           const isHeavyStep = player.meleeStep >= 3;
 
@@ -325,13 +328,16 @@
             onImpact: (pos, heavy) => hooks.onImpactFx(pos, heavy, false),
             onDefeat: (u) => {
               saveModel.recordEnemyDefeat();
+              if (advCtrl && advCtrl.onGuardianDefeated) advCtrl.onGuardianDefeated(u);
               vfx.spawnExplosionBlast(u.pos, 1.0, false, false, hitDir, worldView);
               state.ki = Math.min(100, state.ki + 25);
               player.hp = Math.min(player.maxHp, player.hp + 15);
               hud.showToast(`🏆 ${u.name} Dikalahkan! (+25 Ki · +15 HP)`);
             }
           });
-          const landed = landedRival || landedGuardian;
+          const landedRrDrop = advCtrl && advCtrl.checkRrDropHit ? advCtrl.checkRrDropHit(player.pos, reach) : false;
+          if (advCtrl && advCtrl.tryCatchFishByAttack) advCtrl.tryCatchFishByAttack(player.pos, reach);
+          const landed = landedRival || landedGuardian || landedRrDrop;
 
           if (player.meleeStep === 4) {
             const slamPos = player.pos.clone().addScaledVector(hitDir, 2.8);
@@ -344,6 +350,7 @@
             worldView.destructibles.forEach(d => {
               if (!d.destroyed && player.pos.distanceTo(d.pos) < d.radius + (player.meleeStep === 4 ? 6.5 : 4.8)) {
                 worldView.shatterDestructible(d, sceneView.scene, hitDir);
+                if (advCtrl && advCtrl.onDestructibleShattered) advCtrl.onDestructibleShattered(d);
                 audio.playBoulderDestroy();
               }
             });
@@ -556,13 +563,16 @@
 
       const effectiveReach = ks.impactDist ? Math.min(beamFrontDist, ks.impactDist + 6) : beamFrontDist;
 
-      // 1b. Hit Rival Enemy & Red Ribbon Guardians
+      // 1b. Hit Rival Enemy, Red Ribbon Guardians & Supply Drop Event Crate
+      const adv = global.Game.Models.AdventureModel;
+      const advCtrl = global.Game.Controllers.AdventureController;
+      const beamDmg = Math.round((isUltra ? 120 : 85) * (adv ? adv.getDamageMultiplier() : 1.0));
       const hitEnemy = enemyCtrl.checkBeamHit(
         pv.kameGroup.position,
         beamDir,
         effectiveReach,
         5.8 * scaleMul,
-        isUltra ? 120 : 85,
+        beamDmg,
         hooks
       );
       if (hitEnemy) {
@@ -571,16 +581,20 @@
           1.45 * scaleMul, isUltra, false, beamDir, worldView
         );
       }
+      if (advCtrl && advCtrl.checkRrDropHit) {
+        advCtrl.checkRrDropHit(pv.kameGroup.position, 5.8 * scaleMul, beamDir, effectiveReach);
+      }
       guardianCtrl.checkBeamHit(
         pv.kameGroup.position,
         beamDir,
         effectiveReach,
         5.8 * scaleMul,
-        isUltra ? 120 : 85,
+        beamDmg,
         {
           onImpact: (pos, heavy) => hooks.onImpactFx(pos, heavy, false),
           onDefeat: (u) => {
             saveModel.recordEnemyDefeat();
+            if (advCtrl && advCtrl.onGuardianDefeated) advCtrl.onGuardianDefeated(u);
             vfx.spawnExplosionBlast(u.pos, 1.2, isUltra, false, beamDir, worldView);
             hud.showToast(`💥 ${u.name} Hancur Terkena Kamehameha! (+25 Ki)`);
             state.ki = Math.min(100, state.ki + 25);
@@ -600,6 +614,7 @@
           const perpDist = closest.distanceTo(d.pos);
           if (perpDist <= d.radius + objCorridorWidth) {
             worldView.shatterDestructible(d, sceneView.scene, beamDir);
+            if (advCtrl && advCtrl.onDestructibleShattered) advCtrl.onDestructibleShattered(d);
             vfx.spawnExplosionBlast(d.pos, 1.38 * scaleMul, isUltra, false, beamDir, worldView);
             ks.destroyedObjects++;
             hitAnyNewObject = true;
@@ -857,8 +872,9 @@
 
       if (!state.started || state.kamePhase !== 'NONE' || state.isCutsceneActive()) return;
 
+      const adv = global.Game.Models.AdventureModel;
       const isUltra = state.wishUltraKame || state.wishSuperAura;
-      const kiCost = isUltra ? 0 : 35;
+      const kiCost = adv ? adv.getKameKiCost(isUltra) : (isUltra ? 0 : 35);
       if (state.ki < kiCost) {
         hud.showToast('⚡ Energi Ki belum cukup! Tunggu mengisi atau lewati Cincin Langit.');
         return;
@@ -867,6 +883,7 @@
 
       state.kamePhase = 'CHARGE';
       const timings = audio.playKamehameha(isUltra) || { chargeMs: 1440, blastMs: 1450 };
+      const chargeMul = adv ? adv.getKameChargeMultiplier() : 1.0;
       const isMobile = typeof window !== 'undefined' && window.innerWidth <= 900;
       const aimHint = isMobile ? 'Geser layar untuk membidik bebas!' : 'Arahkan bebas dengan [WASD / Panah] atau [Drag Mouse]!';
       hud.showToast(isUltra ? `💥 SUPER KAMEHAMEHA!! ${aimHint}` : `💥 KAMEHAMEHA!! ${aimHint}`);
@@ -874,7 +891,7 @@
       const scaleMul = isUltra ? 2.2 : 1.0;
       state.kameState = {
         elapsedMs: 0,
-        chargeMs: timings.chargeMs,
+        chargeMs: Math.round(timings.chargeMs * chargeMul),
         blastMs: timings.blastMs,
         syllablesMs: timings.syllablesMs || null,
         climaxMs: timings.climaxMs || Math.round(timings.blastMs * 0.42),

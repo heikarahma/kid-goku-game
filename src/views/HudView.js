@@ -9,6 +9,7 @@
 
   const HudView = {
     _toastTimer: null,
+    _discoveryTimer: null,
     _fpsSmooth: 60,
     _lastNimbusContext: null,
 
@@ -99,8 +100,10 @@
       const kameBtn = document.getElementById('touch-kame-btn');
       if (kameBtn) {
         const st = global.Game.Models.GameStateModel;
-        const canFire = st.wishUltraKame || st.wishSuperAura || ki >= 35;
-        kameBtn.classList.toggle('is-dim', !canFire);
+        const adv = global.Game.Models.AdventureModel;
+        const isUltra = st.wishUltraKame || st.wishSuperAura;
+        const cost = adv ? adv.getKameKiCost(isUltra) : (isUltra ? 0 : 35);
+        kameBtn.classList.toggle('is-dim', ki < cost);
       }
     },
 
@@ -174,9 +177,10 @@
         const tagEl = document.getElementById('boss-status-tag');
         const fillEl = document.getElementById('boss-hp-fill');
         if (nameEl) {
+          const lvTag = enemyHud.level > 1 ? ` Lv.${enemyHud.level}` : '';
           nameEl.innerText = enemyHud.stolenBallId
-            ? `🔥 PRARORO MENCURI BOLA ${enemyHud.stolenBallId}★!`
-            : `⚔️ PRARORO · PEMBURU BOLA NAGA`;
+            ? `🔥 PRARORO${lvTag} MENCURI BOLA ${enemyHud.stolenBallId}★!`
+            : `⚔️ PRARORO${lvTag} · PEMBURU BOLA NAGA`;
         }
         if (tagEl) tagEl.innerText = `${enemyHud.hp}/${enemyHud.maxHp} · ${enemyHud.dist} m`;
         if (fillEl) fillEl.style.width = `${Math.max(0, (enemyHud.hp / enemyHud.maxHp) * 100)}%`;
@@ -226,17 +230,156 @@
     },
 
     updateNpcPrompt(nearNpc, gameStarted, shenronActive) {
+      const target = nearNpc ? { icon: '💬', actionText: nearNpc.name } : null;
+      this.updateInteractPrompt(target, gameStarted, shenronActive);
+    },
+
+    updateInteractPrompt(interact, gameStarted, cutsceneActive) {
       const npcPromptEl = document.getElementById('npc-prompt');
       if (!npcPromptEl) return;
-      if (nearNpc && gameStarted && !shenronActive) {
+      if (interact && gameStarted && !cutsceneActive) {
         npcPromptEl.style.display = 'block';
         const isMobile = typeof window !== 'undefined' && window.innerWidth <= 900;
+        const ico = interact.icon || '💬';
         npcPromptEl.innerText = isMobile
-          ? `💬 Tap Bicara · ${nearNpc.name}`
-          : `💬 Tekan [T] Bicara dengan ${nearNpc.name}`;
+          ? `${ico} Tap · ${interact.actionText}`
+          : `${ico} Tekan [T] · ${interact.actionText}`;
       } else {
         npcPromptEl.style.display = 'none';
       }
+    },
+
+    showDiscoveryBanner(icon, title, subtitle) {
+      const el = document.getElementById('discovery-banner');
+      const titleEl = document.getElementById('discovery-title');
+      const subEl = document.getElementById('discovery-sub');
+      if (!el || !titleEl || !subEl) return;
+      titleEl.innerText = `${icon} ${title}`;
+      subEl.innerText = subtitle || 'WILAYAH BARU DITEMUKAN';
+      el.classList.add('show');
+      clearTimeout(this._discoveryTimer);
+      this._discoveryTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    },
+
+    updateAdventureHud(adv, saveData) {
+      if (!adv || !saveData) return;
+      const bpEl = document.getElementById('bp-pill');
+      if (bpEl) bpEl.innerText = `⚡ BP ${saveData.bp || 10}`;
+
+      const timeEl = document.getElementById('time-pill');
+      if (timeEl) {
+        const phase = adv.getTimePhase();
+        const ico = phase === 'Pagi' ? '🌅' : (phase === 'Siang' ? '☀️' : (phase === 'Senja' ? '🌇' : '🌙'));
+        timeEl.innerText = `${ico} ${phase}`;
+      }
+
+      const senzuBtn = document.getElementById('senzu-btn');
+      if (senzuBtn) {
+        const cnt = saveData.senzuCount || 0;
+        senzuBtn.innerText = `🫘 ${cnt}`;
+        senzuBtn.classList.toggle('is-empty', cnt <= 0);
+      }
+
+      const tracker = document.getElementById('quest-tracker');
+      if (tracker) {
+        if (adv.activeTrial) {
+          const r = adv.TRIAL_ROUTES[adv.activeTrial.routeId];
+          tracker.style.display = 'flex';
+          tracker.innerText = `⏱️ ${r.name} · Ring ${adv.activeTrial.nextIdx}/${r.rings.length} · ${adv.activeTrial.elapsed.toFixed(1)}d`;
+        } else if (adv.activeQuest) {
+          const q = adv.QUESTS[adv.activeQuest.id];
+          const tTxt = adv.activeQuest.timeLimit > 0 ? ` · ${Math.ceil(adv.activeQuest.timer)}d` : '';
+          tracker.style.display = 'flex';
+          tracker.innerText = `📜 ${q.title} (${adv.activeQuest.progress}/${adv.activeQuest.goal}${tTxt})`;
+        } else if (adv.rrEvent && adv.rrEvent.active) {
+          tracker.style.display = 'flex';
+          tracker.innerText = `🚨 Event Red Ribbon · ${adv.rrEvent.region}`;
+        } else if (adv.foodBuffTimer > 0) {
+          tracker.style.display = 'flex';
+          tracker.innerText = `🍖 Buff Kenyang Paozu · ${Math.ceil(adv.foodBuffTimer)}d`;
+        } else {
+          tracker.style.display = 'none';
+        }
+      }
+    },
+
+    showCampfireModal(adv, saveData) {
+      const modal = document.getElementById('campfire-modal');
+      if (!modal) return;
+      const cookBtn = document.getElementById('campfire-cook-btn');
+      const restBtn = document.getElementById('campfire-rest-btn');
+      const fishN = saveData.fishCount || 0;
+      if (cookBtn) {
+        cookBtn.innerHTML = `<strong>🍖 Panggang Ikan Paozu (Stok: ${fishN})</strong><small>Pulihkan 100% HP/Ki + Buff 90d (+22% Kecepatan, +15% Damage, +35% Regen Ki)</small>`;
+        cookBtn.disabled = fishN <= 0;
+      }
+      if (restBtn) {
+        const phase = adv.getTimePhase();
+        const nextPhase = (phase === 'Pagi' || phase === 'Siang') ? 'Senja' : (phase === 'Senja' ? 'Malam Berbintang' : 'Pagi Cerah');
+        restBtn.innerHTML = `<strong>⛺ Istirahat → ${nextPhase}</strong><small>Ubah waktu dunia & pulihkan 100% HP/Ki Goku</small>`;
+      }
+      if (document.body && document.body.classList) document.body.classList.add('modal-open');
+      modal.classList.add('open');
+    },
+
+    hideCampfireModal() {
+      const modal = document.getElementById('campfire-modal');
+      if (modal) modal.classList.remove('open');
+      if (document.body && document.body.classList) document.body.classList.remove('modal-open');
+    },
+
+    showJournalModal(adv, saveData, worldView) {
+      const modal = document.getElementById('journal-modal');
+      const body = document.getElementById('journal-body');
+      if (!modal || !body) return;
+
+      const bp = saveData.bp || 10;
+      const rank = adv.getRank(bp);
+      const landmarks = (worldView && worldView.landmarks) ? worldView.landmarks : [];
+      const discCount = (saveData.discoveredLandmarks || []).length;
+
+      const questHtml = Object.values(adv.QUESTS).map(q => {
+        const done = (saveData.completedQuests || []).includes(q.id);
+        const active = adv.activeQuest && adv.activeQuest.id === q.id;
+        const badge = done ? '✅ Selesai' : (active ? `⏳ ${adv.activeQuest.progress}/${q.goal}` : '⬜ Belum');
+        return `<div class="j-row"><div><b>${q.title}</b><small>${q.rewardLabel}</small></div><span class="j-badge ${done ? 'done' : ''}">${badge}</span></div>`;
+      }).join('');
+
+      const trialHtml = Object.values(adv.TRIAL_ROUTES).map(r => {
+        const rec = (saveData.trialMedals || {})[r.id];
+        const mTxt = rec
+          ? `${rec.medal === 'gold' ? '🥇' : (rec.medal === 'silver' ? '🥈' : '🥉')} ${rec.bestSec}d`
+          : '⬜ Belum dicoba';
+        return `<div class="j-row"><div><b>⏱️ ${r.name}</b><small>Emas ≤ ${r.gold}d · Perak ≤ ${r.silver}d</small></div><span class="j-badge ${rec ? 'done' : ''}">${mTxt}</span></div>`;
+      }).join('');
+
+      const lmHtml = landmarks.map(lm => {
+        const found = (saveData.discoveredLandmarks || []).includes(lm.name);
+        return `<span class="j-chip ${found ? 'found' : ''}">${found ? lm.icon : '🔒'} ${lm.name}</span>`;
+      }).join('');
+
+      body.innerHTML = `
+        <div class="j-stats-grid">
+          <div class="j-stat"><small>Battle Power</small><b>⚡ ${bp}</b><span>${rank}</span></div>
+          <div class="j-stat"><small>Bekal Goku</small><b>🫘 ${saveData.senzuCount || 0} · 🐟 ${saveData.fishCount || 0}</b><span>Senzu · Ikan</span></div>
+          <div class="j-stat"><small>Rival Praroro</small><b>⚔️ Lv.${saveData.praroroLevel || 1}</b><span>${saveData.enemiesDefeated || 0} Musuh Kalah</span></div>
+        </div>
+        <div class="j-section-title">📜 Misi Mentor & Dunia</div>
+        ${questHtml}
+        <div class="j-section-title">🏁 Sky Ring Time-Trial</div>
+        ${trialHtml}
+        <div class="j-section-title">🗺️ Eksplorasi Landmark (${discCount}/${landmarks.length})</div>
+        <div class="j-chips">${lmHtml}</div>
+      `;
+
+      if (document.body && document.body.classList) document.body.classList.add('modal-open');
+      modal.classList.add('open');
+    },
+
+    hideJournalModal() {
+      const modal = document.getElementById('journal-modal');
+      if (modal) modal.classList.remove('open');
+      if (document.body && document.body.classList) document.body.classList.remove('modal-open');
     },
 
     updateNearestRegionLabel(playerPos, landmarks) {

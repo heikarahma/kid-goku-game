@@ -30,8 +30,9 @@ kid-goku-game/
     ├── models/                     # [M] State, Data, Persistence & Lore
     │   ├── GameStateModel.js       # State sesi game, Ki, Wish, Kamera, Input, Lock-On
     │   ├── PlayerModel.js          # State entitas Goku (posisi, HP, combo, bola naga)
-    │   ├── SaveModel.js            # Penyimpanan progres & rekor di localStorage
-    │   └── StoryModel.js           # Data kisah Side Story Bola Naga 1★–7★
+    │   ├── SaveModel.js            # Penyimpanan progres, BP, quest, medali & rekor di localStorage
+    │   ├── StoryModel.js           # Data kisah Side Story & pilihan RPG Bola Naga 1★–7★
+    │   └── AdventureModel.js       # Siklus waktu, quest mentor, Time-Trial, event Red Ribbon & BP
     ├── views/                      # [V] Tampilan CSS, 3D Scene, VFX, HUD, Radar & Audio
     │   ├── styles/main.css         # Stylesheet utama HUD, Title Screen & Modal
     │   ├── SceneView.js            # Scene Three.js, kamera sinematik, pencahayaan & kualitas HD/Lite
@@ -50,8 +51,9 @@ kid-goku-game/
         ├── EnemyController.js      # AI & duel Rival Boss ("Praroro - Pemburu Bola Naga")
         ├── GuardianController.js   # AI & proyektil Red Ribbon Drone & Armored Enforcer
         ├── NpcController.js        # Interaksi NPC Master Roshi & Master Karin
-        ├── StoryController.js      # Alur pembukaan, arsip & navigasi bab Side Story
-        ├── WorldController.js      # Pickup Bola Naga, Cincin Langit, pemanggilan Shenron & Wish
+        ├── StoryController.js      # Alur pembukaan, pilihan RPG, arsip & navigasi bab Side Story
+        ├── AdventureController.js  # Quest mentor, masak api unggun, tangkap ikan, Time-Trial & event dunia
+        ├── WorldController.js      # Pickup Bola Naga, Cincin Langit, pemanggilan Shenlong & Wish
         └── GameController.js       # Bootstrap aplikasi & main requestAnimationFrame loop
 ```
 

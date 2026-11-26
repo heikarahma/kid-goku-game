@@ -91,7 +91,13 @@
           e.preventDefault();
           combatCtrl.toggleLockOn();
         }
-        if (!e.repeat && k === 't') worldCtrl.triggerNpcTalk();
+        const advCtrl = global.Game.Controllers.AdventureController;
+        if (!e.repeat && k === 't') {
+          if (advCtrl && advCtrl.triggerInteract) advCtrl.triggerInteract();
+          else worldCtrl.triggerNpcTalk();
+        }
+        if (!e.repeat && k === 'u' && advCtrl && advCtrl.useSenzu) advCtrl.useSenzu();
+        if (!e.repeat && k === 'l' && advCtrl && advCtrl.toggleJournal) advCtrl.toggleJournal();
         if (!e.repeat && k === 'v') {
           player.walkToggle = !player.walkToggle;
           hud.showToast(player.walkToggle ? '🚶 Mode Jalan Santai Aktif' : '🏃 Mode Lari Normal Aktif');
@@ -109,7 +115,13 @@
           e.preventDefault();
           hud.togglePerfOverlay();
         }
-        if (!e.repeat && (k === 'escape' || k === 'enter')) storyCtrl.close();
+        if (!e.repeat && (k === 'escape' || k === 'enter')) {
+          storyCtrl.close();
+          if (advCtrl) {
+            if (advCtrl.closeJournal) advCtrl.closeJournal();
+            if (advCtrl.closeCampfireMenu) advCtrl.closeCampfireMenu();
+          }
+        }
       });
 
       window.addEventListener('keyup', e => {
@@ -343,6 +355,7 @@
       const combatCtrl = () => global.Game.Controllers.CombatController;
       const worldCtrl = () => global.Game.Controllers.WorldController;
       const storyCtrl = () => global.Game.Controllers.StoryController;
+      const advCtrl = () => global.Game.Controllers.AdventureController;
 
       onClick('start-btn', () => gameCtrl().startAdventure());
       onClick('scatter-btn', () => worldCtrl().scatterBallsAgain(false));
@@ -350,13 +363,22 @@
       onClick('gfx-btn', () => gameCtrl().toggleGraphicsMode());
       onClick('mute-btn', () => gameCtrl().toggleMute());
       onClick('mute-help-btn', () => gameCtrl().toggleControlsLegend());
+      onClick('senzu-btn', () => advCtrl() && advCtrl().useSenzu());
+      onClick('journal-btn', () => advCtrl() && advCtrl().toggleJournal());
+      onClick('bp-pill', () => advCtrl() && advCtrl().toggleJournal());
       onClick('radar-zoom-btn', () => worldCtrl().cycleRadarZoom());
       onClick('radar-canvas', () => worldCtrl().triggerRadarPulse());
-      onClick('npc-prompt', () => worldCtrl().triggerNpcTalk());
+      onClick('npc-prompt', () => (advCtrl() && advCtrl().triggerInteract) ? advCtrl().triggerInteract() : worldCtrl().triggerNpcTalk());
       onClick('story-body', () => storyCtrl().skipTypewriter());
+      onClick('story-choice-a', () => storyCtrl().choose('A'));
+      onClick('story-choice-b', () => storyCtrl().choose('B'));
       onClick('story-prev-btn', () => storyCtrl().stepChapter(-1));
       onClick('story-next-btn', () => storyCtrl().stepChapter(1));
       onClick('story-close-btn', () => storyCtrl().close());
+      onClick('campfire-cook-btn', () => advCtrl() && advCtrl().cookFishAtCampfire());
+      onClick('campfire-rest-btn', () => advCtrl() && advCtrl().restAtCampfire());
+      onClick('campfire-close-btn', () => advCtrl() && advCtrl().closeCampfireMenu());
+      onClick('journal-close-btn', () => advCtrl() && advCtrl().closeJournal());
 
       // Dragon Ball 1-7 archive slots
       document.querySelectorAll('.db-slot[data-ball-id]').forEach(slot => {

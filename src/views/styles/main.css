@@ -1446,3 +1446,302 @@ body.is-nimbus .touch-btn.flight-only { display: flex; }
   }
   #toast-msg { top: calc(54px + env(safe-area-inset-top)); }
 }
+
+/* =====================================================================
+   AAA ADVENTURE PROGRESSION, DISCOVERY, RPG CHOICES & MODALS
+   ===================================================================== */
+.hud-left-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  max-width: min(355px, 46vw);
+}
+.hud-left-stack .title-banner {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.bp-pill {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 209, 102, 0.72);
+  background: rgba(255, 195, 0, 0.22);
+  color: #ffe066;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+.bp-pill:hover { background: rgba(255, 195, 0, 0.36); transform: translateY(-1px); }
+.time-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #e2f1ff;
+  font-size: 11px;
+  font-weight: 800;
+}
+#quest-tracker {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(10, 18, 34, 0.76);
+  border: 1px solid rgba(255, 209, 102, 0.48);
+  color: #fff6dc;
+  font-size: 11.5px;
+  font-weight: 800;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  max-width: min(370px, 66vw);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hud-mini-btn.senzu-mini {
+  border-color: rgba(72, 255, 155, 0.55);
+  color: #80ffdb;
+}
+.hud-mini-btn.senzu-mini.is-empty { opacity: 0.42; }
+
+/* Cinematic Landmark Discovery Banner (Zelda / Kakarot feel) */
+#discovery-banner {
+  position: fixed;
+  top: 146px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-16px);
+  z-index: 215;
+  pointer-events: none;
+  opacity: 0;
+  text-align: center;
+  padding: 10px 32px;
+  min-width: min(340px, 86vw);
+  background: linear-gradient(90deg, rgba(10, 16, 30, 0) 0%, rgba(10, 16, 30, 0.88) 18%, rgba(10, 16, 30, 0.88) 82%, rgba(10, 16, 30, 0) 100%);
+  border-top: 1.5px solid rgba(255, 209, 102, 0.65);
+  border-bottom: 1.5px solid rgba(255, 209, 102, 0.65);
+  transition: opacity 0.4s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#discovery-banner.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.disc-kicker {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 2.2px;
+  color: #ffd166;
+  margin-bottom: 2px;
+}
+.disc-title {
+  font-size: 21px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+}
+.disc-sub {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #80ffdb;
+  margin-top: 2px;
+}
+
+/* Interactive RPG Choices inside Side Story Modal */
+.story-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 12px;
+}
+.story-choices-lbl {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 1.1px;
+  color: #ffd166;
+}
+.story-choices-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.story-choice-btn {
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 209, 102, 0.42);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff8e6;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.story-choice-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #ffd166;
+  background: rgba(255, 195, 0, 0.16);
+}
+.story-choice-btn strong { display: block; font-size: 12px; color: #ffe066; margin-bottom: 2px; }
+.story-choice-btn small { display: block; font-size: 10.5px; color: #b8f2e6; }
+.story-choice-btn.is-chosen {
+  border-color: #48ff9b;
+  background: rgba(72, 255, 155, 0.16);
+}
+.story-choice-btn.is-dim { opacity: 0.42; }
+.story-choice-result {
+  display: none;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(72, 255, 155, 0.12);
+  border-left: 3px solid #48ff9b;
+  color: #d8ffec;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+/* Campfire & Adventure Journal Modals */
+body.modal-open #hud-root,
+body.modal-open #toast-msg { opacity: 0; pointer-events: none; }
+
+.adv-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 265;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(6, 10, 20, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.adv-modal.open { opacity: 1; pointer-events: auto; }
+.adv-modal-box {
+  width: min(460px, 94vw);
+  max-height: 84dvh;
+  overflow-y: auto;
+  padding: 16px 18px 18px;
+  border-radius: 20px;
+  background: linear-gradient(155deg, rgba(16, 24, 42, 0.97), rgba(24, 18, 12, 0.96));
+  border: 2px solid rgba(255, 209, 102, 0.72);
+  color: #fff8e6;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+}
+.adv-modal-box.journal-box { width: min(560px, 94vw); }
+.adv-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #ffd166;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.adv-close-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-weight: 900;
+  cursor: pointer;
+}
+.adv-btn-stack { display: flex; flex-direction: column; gap: 10px; }
+.adv-action-card {
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(255, 209, 102, 0.45);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  cursor: pointer;
+}
+.adv-action-card:hover:not(:disabled) { background: rgba(255, 195, 0, 0.16); border-color: #ffd166; }
+.adv-action-card:disabled { opacity: 0.45; cursor: not-allowed; }
+.adv-action-card strong { display: block; font-size: 13.5px; color: #ffe066; margin-bottom: 3px; }
+.adv-action-card small { display: block; font-size: 11.5px; color: #cde3d7; line-height: 1.38; }
+
+.j-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.j-stat {
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.j-stat small { display: block; font-size: 10px; color: #9db4ce; text-transform: uppercase; letter-spacing: 0.6px; }
+.j-stat b { display: block; font-size: 14.5px; color: #ffe066; margin: 2px 0; }
+.j-stat span { display: block; font-size: 10.5px; color: #80ffdb; }
+.j-section-title {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #ffd166;
+  margin: 12px 0 6px;
+  letter-spacing: 0.5px;
+}
+.j-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  margin-bottom: 6px;
+}
+.j-row b { display: block; font-size: 12px; color: #fff; }
+.j-row small { display: block; font-size: 10.5px; color: #a8c2d8; }
+.j-badge {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+}
+.j-badge.done { background: rgba(72, 255, 155, 0.2); color: #80ffdb; }
+.j-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.j-chip {
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.06);
+  color: #8fa3b8;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.j-chip.found {
+  background: rgba(255, 209, 102, 0.16);
+  color: #ffe066;
+  border-color: rgba(255, 209, 102, 0.45);
+}
+
+@media (max-width: 900px) {
+  .hud-left-stack { max-width: 48vw; gap: 4px; }
+  .hud-left-stack .hud-card { width: 100%; }
+  #stats-card { min-width: 0; width: 48vw; max-width: 196px; padding: 7px 8px; }
+  .hud-icon-row { gap: 3px; justify-content: space-between; }
+  .hud-mini-btn { padding: 3px 5px; font-size: 9.5px; min-width: 24px; height: 24px; border-radius: 999px; }
+  .bp-pill { font-size: 9px; padding: 2px 6px; }
+  .time-pill { display: none; }
+  #quest-tracker { font-size: 9.5px; padding: 3px 8px; max-width: 92vw; }
+  #boss-hud { top: calc(134px + env(safe-area-inset-top)); }
+  #discovery-banner { top: calc(196px + env(safe-area-inset-top)); padding: 8px 18px; }
+  .disc-title { font-size: 17px; }
+  .story-choices-row { grid-template-columns: 1fr; }
+  .j-stats-grid { grid-template-columns: 1fr; }
+}

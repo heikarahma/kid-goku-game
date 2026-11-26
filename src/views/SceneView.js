@@ -103,12 +103,38 @@
     updateEnvironmentLighting(playerPos, worldView) {
       const cfg = global.Game.Config;
       const storm = worldView.skyMat ? worldView.skyMat.uniforms.stormBlend.value : 0;
+      const adv = global.Game.Models && global.Game.Models.AdventureModel;
+      const night = adv ? adv.getNightFactor() : 0;
+      const sunset = adv ? adv.getSunsetFactor() : 0;
 
-      this.scene.fog.color.setHex(cfg.fogColorDay).lerp(new THREE.Color(cfg.fogColorStorm), storm);
-      this.scene.fog.density = THREE.MathUtils.lerp(0.00105, 0.0022, storm);
-      this.sunLight.color.setHex(0xfff5cf).lerp(new THREE.Color(0xffc94d), storm);
-      this.sunLight.intensity = THREE.MathUtils.lerp(1.32, 0.72, storm);
-      this.hemiLight.intensity = THREE.MathUtils.lerp(0.92, 0.55, storm);
+      if (!this._lightCols) {
+        this._lightCols = {
+          fogStorm: new THREE.Color(cfg.fogColorStorm),
+          fogSunset: new THREE.Color(0xe89b6d),
+          fogNight: new THREE.Color(0x0c1933),
+          sunStorm: new THREE.Color(0xffc94d),
+          sunSunset: new THREE.Color(0xff9a52),
+          sunNight: new THREE.Color(0x88b4ff)
+        };
+      }
+      const lc = this._lightCols;
+
+      this.scene.fog.color.setHex(cfg.fogColorDay)
+        .lerp(lc.fogSunset, sunset)
+        .lerp(lc.fogNight, night)
+        .lerp(lc.fogStorm, storm);
+      this.scene.fog.density = THREE.MathUtils.lerp(
+        THREE.MathUtils.lerp(0.00105, 0.00145, night),
+        0.0022,
+        storm
+      );
+      this.sunLight.color.setHex(0xfff5cf)
+        .lerp(lc.sunSunset, sunset)
+        .lerp(lc.sunNight, night)
+        .lerp(lc.sunStorm, storm);
+      const baseSunInt = THREE.MathUtils.lerp(1.32, 0.52, night);
+      this.sunLight.intensity = THREE.MathUtils.lerp(baseSunInt, 0.72, storm);
+      this.hemiLight.intensity = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.92, 0.46, night), 0.55, storm);
 
       // Keep crisp sun shadows centered around Goku
       this.sunLight.position.set(playerPos.x + 140, playerPos.y + 230, playerPos.z + 110);

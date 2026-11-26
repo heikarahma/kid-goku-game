@@ -78,7 +78,8 @@
 
     isCutsceneActive() {
       const story = global.Game && global.Game.Models && global.Game.Models.StoryModel;
-      return !!(this.shenron.active || (story && story.activeBallId));
+      const adv = global.Game && global.Game.Models && global.Game.Models.AdventureModel;
+      return !!(this.shenron.active || (story && story.activeBallId) || (adv && (adv.journalOpen || adv.campfireOpen)));
     },
 
     getRadarRange() {

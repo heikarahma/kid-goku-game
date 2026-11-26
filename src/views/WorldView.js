@@ -55,6 +55,10 @@
   dinosaur: null,
   hoverPod: null,
   shenronGroup: null,
+  rrDropGroup: null,
+  rrDropBeacon: null,
+  rrDropCrate: null,
+  _trialTargetRingIdx: -1,
   stormFlashes: [],
 
   // Exact rendered terrain mesh cache for pixel-accurate foot/ground contact
@@ -264,7 +268,48 @@
     this._buildDestructibles(scene);
     this._buildSkyRings(scene);
     this._buildDragonBalls(scene);
+    this._buildRrEventDrop(scene);
     this.shenronGroup = window.Game.Views.ShenlongView.build(scene);
+  },
+
+  _buildRrEventDrop(scene) {
+    const g = new THREE.Group();
+    g.visible = false;
+    const crate = new THREE.Mesh(
+      new THREE.BoxGeometry(3.8, 3.8, 3.8),
+      new THREE.MeshPhongMaterial({ color: 0xc1121f, emissive: 0x3b0509, shininess: 45 })
+    );
+    crate.position.y = 1.9;
+    crate.castShadow = true;
+    const stripe = new THREE.Mesh(
+      new THREE.BoxGeometry(4.0, 0.72, 4.0),
+      new THREE.MeshBasicMaterial({ color: 0xffd166 })
+    );
+    stripe.position.y = 1.9;
+    const beacon = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.65, 1.85, 165, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xff2a55, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    beacon.position.y = 84;
+    g.add(crate, stripe, beacon);
+    scene.add(g);
+    this.rrDropGroup = g;
+    this.rrDropCrate = crate;
+    this.rrDropBeacon = beacon;
+  },
+
+  showRrDrop(x, y, z) {
+    if (!this.rrDropGroup) return;
+    this.rrDropGroup.position.set(x, y, z);
+    this.rrDropGroup.visible = true;
+  },
+
+  hideRrDrop() {
+    if (this.rrDropGroup) this.rrDropGroup.visible = false;
+  },
+
+  setTrialTargetRing(ringIdx) {
+    this._trialTargetRingIdx = typeof ringIdx === 'number' ? ringIdx : -1;
   },
 
   _buildSkyDome(scene) {
@@ -278,6 +323,7 @@
         bottomColor: { value: new THREE.Color(0xd8f3ff) },
         sunDir: { value: new THREE.Vector3(600, 920, -650).normalize() },
         stormBlend: { value: 0.0 },
+        nightBlend: { value: 0.0 },
         lightning: { value: 0.0 },
         uTime: { value: 0.0 }
       },
@@ -295,6 +341,7 @@
         uniform vec3 bottomColor;
         uniform vec3 sunDir;
         uniform float stormBlend;
+        uniform float nightBlend;
         uniform float lightning;
         uniform float uTime;
         varying vec3 vWorldPos;
@@ -304,15 +351,30 @@
           vec3 dayCol = mix(bottomColor, midColor, smoothstep(0.0, 0.25, h));
           dayCol = mix(dayCol, topColor, smoothstep(0.22, 0.85, h));
 
-          // Warm atmospheric sun glow & corona
+          // Warm atmospheric sun glow & corona (dims softly at night)
           float sunAmt = max(dot(dir, sunDir), 0.0);
-          dayCol += vec3(1.0, 0.92, 0.72) * pow(sunAmt, 8.0) * 0.28;
-          dayCol += vec3(1.0, 0.98, 0.88) * pow(sunAmt, 96.0) * 0.75;
+          float daySunVis = 1.0 - nightBlend * 0.85;
+          dayCol += vec3(1.0, 0.90, 0.68) * pow(sunAmt, 8.0) * 0.28 * daySunVis;
+          dayCol += vec3(1.0, 0.98, 0.88) * pow(sunAmt, 96.0) * 0.75 * daySunVis;
+
+          // Procedural crisp pinpoint twinkling stars at night (zero extra meshes/draw calls)
+          if (nightBlend > 0.05 && h > 0.06) {
+            vec3 starGrid = dir * 115.0;
+            vec3 cell = floor(starGrid);
+            vec3 f = fract(starGrid) - 0.5;
+            float rnd = fract(sin(dot(cell, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+            if (rnd > 0.962) {
+              float d = length(f);
+              float starPt = smoothstep(0.26, 0.04, d);
+              float tw = 0.55 + 0.45 * sin(uTime * 3.4 + rnd * 90.0);
+              dayCol += vec3(0.90, 0.95, 1.0) * starPt * tw * nightBlend * smoothstep(0.06, 0.28, h);
+            }
+          }
 
           // Subtle high-altitude wispy sky streaks
           float wisp = sin(dir.x * 11.0 + uTime * 0.08) * cos(dir.z * 9.0 - uTime * 0.06);
           float wispMask = smoothstep(0.12, 0.55, h) * (1.0 - smoothstep(0.55, 0.92, h));
-          dayCol = mix(dayCol, vec3(0.95, 0.98, 1.0), clamp(wisp * 0.09, 0.0, 0.14) * wispMask);
+          dayCol = mix(dayCol, vec3(0.95, 0.98, 1.0), clamp(wisp * 0.09, 0.0, 0.14) * wispMask * (1.0 - nightBlend * 0.7));
 
           vec3 stormBottom = vec3(0.06, 0.13, 0.14);
           vec3 stormTop = vec3(0.015, 0.01, 0.06);
@@ -1877,21 +1939,40 @@
         this.skyMat.uniforms.lightning.value *= Math.max(0, 1 - dt * 6);
       }
     }
+    // Dynamic Day -> Sunset -> Starry Night sky tinting (zero draw-call overhead)
+    const advModel = global.Game && global.Game.Models && global.Game.Models.AdventureModel;
+    const nightF = advModel ? advModel.getNightFactor() : 0;
+    const sunsetF = advModel ? advModel.getSunsetFactor() : 0;
+    if (this.skyMat) {
+      if (!this._skyTmp) {
+        this._skyTmp = {
+          dayTop: new THREE.Color(0x1668d6), dayMid: new THREE.Color(0x5ebcf5), dayBot: new THREE.Color(0xd8f3ff),
+          sunTop: new THREE.Color(0x3a2a6b), sunMid: new THREE.Color(0xd96b43), sunBot: new THREE.Color(0xffc971),
+          ngtTop: new THREE.Color(0x04091a), ngtMid: new THREE.Color(0x0c1c3d), ngtBot: new THREE.Color(0x1a3058)
+        };
+      }
+      const c = this._skyTmp;
+      this.skyMat.uniforms.topColor.value.copy(c.dayTop).lerp(c.sunTop, sunsetF).lerp(c.ngtTop, nightF);
+      this.skyMat.uniforms.midColor.value.copy(c.dayMid).lerp(c.sunMid, sunsetF).lerp(c.ngtMid, nightF);
+      this.skyMat.uniforms.bottomColor.value.copy(c.dayBot).lerp(c.sunBot, sunsetF).lerp(c.ngtBot, nightF);
+      if (this.skyMat.uniforms.nightBlend) this.skyMat.uniforms.nightBlend.value = nightF;
+    }
     if (this.sunHalo && this.skyMat) {
-      this.sunHalo.material.opacity = (0.25 + Math.sin(animTime * 1.8) * 0.05) * (1 - this.skyMat.uniforms.stormBlend.value);
+      this.sunHalo.material.opacity = (0.25 + Math.sin(animTime * 1.8) * 0.05) * (1 - this.skyMat.uniforms.stormBlend.value) * (1 - nightF * 0.72);
     }
 
-    // Flickering Altar, Bridge & Hut Lantern Flames + Rotating Sacred Altar Runes
+    // Flickering Altar, Bridge & Hut Lantern Flames (brighter warm glow at dusk/night)
+    const nightGlowScale = 1 + nightF * 0.42 + sunsetF * 0.18;
     for (let i = 0; i < this.lanternFlames.length; i++) {
       const f = this.lanternFlames[i];
-      const flicker = 0.92 + Math.sin(animTime * 11 + i * 2.1) * 0.12;
+      const flicker = (0.92 + Math.sin(animTime * 11 + i * 2.1) * 0.12) * nightGlowScale;
       f.scale.setScalar(flicker);
     }
     // Flickering Goku Campfire 3D Flames
     for (let i = 0; i < this.campfireFlames.length; i++) {
       const cf = this.campfireFlames[i];
       const u = cf.userData;
-      const fl = 0.85 + Math.sin(animTime * 16 + u.phase) * 0.22;
+      const fl = (0.85 + Math.sin(animTime * 16 + u.phase) * 0.22) * nightGlowScale;
       cf.scale.set(0.92 + Math.cos(animTime * 14 + u.phase) * 0.12, fl, 0.92 + Math.sin(animTime * 12 + u.phase) * 0.12);
       cf.rotation.y += dt * 2.5;
     }
@@ -1947,12 +2028,18 @@
         f.visible = false;
       }
     }
-    // Friendly Grazing Paozu Dinosaur
+    // Friendly Grazing Paozu Dinosaur (excited happy nod when greeted!)
     if (this.dinosaur && this.dinosaur.userData) {
-      const { neckPivot, tailPivot } = this.dinosaur.userData;
-      neckPivot.rotation.x = Math.sin(animTime * 0.75) * 0.14;
-      neckPivot.rotation.y = Math.cos(animTime * 0.45) * 0.18;
-      tailPivot.rotation.y = Math.sin(animTime * 1.1) * 0.22;
+      const u = this.dinosaur.userData;
+      if (u.nodTimer > 0) u.nodTimer = Math.max(0, u.nodTimer - dt);
+      const happy = u.nodTimer > 0;
+      u.neckPivot.rotation.x = happy ? Math.sin(animTime * 9.5) * 0.32 : Math.sin(animTime * 0.75) * 0.14;
+      u.neckPivot.rotation.y = Math.cos(animTime * 0.45) * 0.18;
+      u.tailPivot.rotation.y = Math.sin(animTime * (happy ? 7.5 : 1.1)) * (happy ? 0.45 : 0.22);
+    }
+    if (this.rrDropGroup && this.rrDropGroup.visible && this.rrDropBeacon) {
+      this.rrDropBeacon.material.opacity = 0.18 + Math.sin(animTime * 6.5) * 0.09;
+      this.rrDropBeacon.rotation.y += dt * 1.8;
     }
     if (this.altarRuneDisc) {
       this.altarRuneDisc.rotation.z = animTime * 0.16;
@@ -2010,10 +2097,13 @@
       }
     }
 
-    // Sky Rings pulse & cooldown
+    // Sky Rings pulse, cooldown & Time-Trial target ring highlight
     for (let i = 0; i < this.skyRings.length; i++) {
       const r = this.skyRings[i];
       r.group.rotation.z = Math.sin(animTime * 1.5 + r.phase) * 0.15;
+      const isTrialNext = i === this._trialTargetRingIdx;
+      const sc = isTrialNext ? (1.22 + Math.sin(animTime * 9) * 0.08) : 1.0;
+      r.group.scale.setScalar(sc);
       if (r.cooldown > 0) r.cooldown = Math.max(0, r.cooldown - dt);
     }
 
@@ -2074,7 +2164,8 @@
       const targetStorm = (shenronState.active && !shenronState.departing) ? 1.0 : 0.0;
       this.skyMat.uniforms.stormBlend.value += (targetStorm - this.skyMat.uniforms.stormBlend.value) * Math.min(1, dt * 1.35);
       if (this.sunDisc) {
-        this.sunDisc.material.opacity = 0.92 * (1 - this.skyMat.uniforms.stormBlend.value);
+        this.sunDisc.material.opacity = 0.92 * (1 - this.skyMat.uniforms.stormBlend.value) * (1 - nightF * 0.35);
+        this.sunDisc.material.color.setHex(nightF > 0.55 ? 0xe0eeff : (sunsetF > 0.35 ? 0xffb35c : 0xfffce0));
       }
     }
 

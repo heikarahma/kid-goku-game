@@ -51,6 +51,22 @@
       global.Game.Views.StoryView.skipTypewriter();
     },
 
+    choose(choiceKey) {
+      const storyModel = global.Game.Models.StoryModel;
+      const ballId = storyModel.activeBallId;
+      if (!ballId) return false;
+      const advCtrl = global.Game.Controllers.AdventureController;
+      const applied = advCtrl && advCtrl.applyStoryChoice ? advCtrl.applyStoryChoice(ballId, choiceKey) : false;
+      const data = storyModel.getStory(ballId);
+      if (global.Game.Views.StoryView.renderChoices) {
+        global.Game.Views.StoryView.renderChoices(ballId, data);
+      }
+      this.skipTypewriter();
+      clearTimeout(this._autoCloseTimer);
+      this._autoCloseTimer = setTimeout(() => this.close(), 12000);
+      return applied;
+    },
+
     stepChapter(dir) {
       const storyModel = global.Game.Models.StoryModel;
       const sorted = this._getUnlockedIds();

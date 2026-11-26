@@ -37,6 +37,7 @@
   stateTimer: 0,
   hp: 100,
   maxHp: 100,
+  level: 1,
   pos: null,
   vel: null,
   rotY: 0,
@@ -359,7 +360,8 @@
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 24px Segoe UI, sans-serif';
     ctx.textAlign = 'center';
-    const title = this.stolenBallId ? `PRARORO (★${this.stolenBallId})` : 'PRARORO';
+    const lvTag = this.level > 1 ? ` Lv.${this.level}` : '';
+    const title = this.stolenBallId ? `PRARORO${lvTag} (★${this.stolenBallId})` : `PRARORO${lvTag}`;
     ctx.fillText(title, w / 2, 42);
 
     // HP Bar inside Sprite
@@ -376,7 +378,17 @@
     this.nameTex.needsUpdate = true;
   },
 
+  applyLevel(lvl = 1) {
+    this.level = Math.max(1, Math.min(5, Math.round(lvl) || 1));
+    const hpTable = [100, 130, 165, 205, 250];
+    this.maxHp = hpTable[this.level - 1] || 100;
+    this.hp = Math.min(this.hp > 0 ? this.maxHp : 0, this.maxHp);
+    if (this.nameCtx) this._redrawOverheadLabel(true);
+  },
+
   reset(worldBuilder) {
+    const adv = global.Game && global.Game.Models && global.Game.Models.AdventureModel;
+    this.applyLevel(adv ? adv.getPraroroLevel() : 1);
     this.hp = this.maxHp;
     this.state = 'PATROL';
     this.stolenBallId = null;
@@ -600,7 +612,8 @@
         fleeAng = Math.atan2(-this.pos.x, -this.pos.z);
       }
       this.rotY = window.Game.Utils.Math.lerpAngle(this.rotY, fleeAng, 1 - Math.exp(-9 * dt));
-      const escSpeed = 19.5;
+      const lvSpeedMul = 1 + (this.level - 1) * 0.08;
+      const escSpeed = 19.5 * lvSpeedMul;
       desiredVx = Math.sin(fleeAng) * escSpeed;
       desiredVz = Math.cos(fleeAng) * escSpeed;
       this.vel.x += (desiredVx - this.vel.x) * Math.min(1, dt * 7);
@@ -655,7 +668,8 @@
       const faceAng = Math.atan2(toPlayerX, toPlayerZ);
       this.rotY = window.Game.Utils.Math.lerpAngle(this.rotY, faceAng, 1 - Math.exp(-9 * dt));
       if (distToPlayer > 3.3) {
-        const chaseSpd = hasBalls ? 19.5 : 14.5;
+        const lvSpeedMul = 1 + (this.level - 1) * 0.08;
+        const chaseSpd = (hasBalls ? 19.5 : 14.5) * lvSpeedMul;
         desiredVx = Math.sin(faceAng) * chaseSpd;
         desiredVz = Math.cos(faceAng) * chaseSpd;
         this.vel.x += (desiredVx - this.vel.x) * Math.min(1, dt * 7);
@@ -735,9 +749,10 @@
 
     // Dynamic Rival Aura & Telegraph Fist Glow
     if (this.rivalAura) {
-      const wantAura = (state === 'WINDUP' || state === 'STRIKE' || (state === 'ESCAPE' && this.stolenBallId)) ? 0.26 : 0.0;
+      const wantAura = (state === 'WINDUP' || state === 'STRIKE' || (state === 'ESCAPE' && this.stolenBallId) || this.level >= 3) ? (this.level >= 3 && state === 'CHASE' ? 0.14 : 0.26) : 0.0;
       this.rivalAura.material.opacity += (wantAura - this.rivalAura.material.opacity) * Math.min(1, dt * 10);
-      this.rivalAura.material.color.setHex(state === 'ESCAPE' ? 0xffc300 : 0xff3b30);
+      const auraCol = state === 'ESCAPE' ? 0xffc300 : (this.level >= 5 ? 0xff9f1c : (this.level >= 3 ? 0xc77dff : 0xff3b30));
+      this.rivalAura.material.color.setHex(auraCol);
       this.rivalAura.scale.set(
         0.85 + Math.sin(animTime * 24) * 0.07,
         1.45 + Math.cos(animTime * 20) * 0.09,
@@ -819,6 +834,7 @@
       visible: showBar,
       hp: this.hp,
       maxHp: this.maxHp,
+      level: this.level,
       state: this.state,
       stolenBallId: this.stolenBallId,
       dist

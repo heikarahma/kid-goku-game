@@ -27,6 +27,7 @@
       const enemyCtrl = global.Game.Controllers.EnemyController;
       const guardianCtrl = global.Game.Controllers.GuardianController;
       const npcCtrl = global.Game.Controllers.NpcController;
+      const advCtrl = global.Game.Controllers.AdventureController;
       const inputCtrl = global.Game.Controllers.InputController;
 
       // 1. Initialize 3D Scene, Renderer, Camera & Lights
@@ -44,9 +45,10 @@
       sceneView.cameraLook.set(cfg.defaultSpawn.x, actualStartY + 2.6, cfg.defaultSpawn.z);
       playerView.init(sceneView.scene, player);
 
-      // 4. Initialize Zero-GC Pooled 3D VFX, Dragon Radar & Inputs
+      // 4. Initialize Zero-GC Pooled 3D VFX, Dragon Radar, Adventure Progression & Inputs
       vfxView.init(sceneView.scene, playerView.nimbusWispTex);
       radarView.init();
+      if (advCtrl) advCtrl.init();
       this.initMobileLayout();
       inputCtrl.init();
 
@@ -154,6 +156,8 @@
       const enemyCtrl = global.Game.Controllers.EnemyController;
       const guardianCtrl = global.Game.Controllers.GuardianController;
       const npcCtrl = global.Game.Controllers.NpcController;
+      const advCtrl = global.Game.Controllers.AdventureController;
+      const advModel = global.Game.Models.AdventureModel;
 
       const now = performance.now();
       const rawDt = Math.min((now - this._lastTime) / 1000, 0.08);
@@ -187,6 +191,7 @@
         onDefeated: () => {
           saveModel.recordEnemyDefeat();
           enemyHooks.onDefeated();
+          if (advCtrl && advCtrl.onPraroroDefeated) advCtrl.onPraroroDefeated();
         }
       });
 
@@ -199,6 +204,7 @@
         onImpact: (pos, heavy) => enemyHooks.onImpactFx(pos, heavy, false),
         onDefeat: (u) => {
           saveModel.recordEnemyDefeat();
+          if (advCtrl && advCtrl.onGuardianDefeated) advCtrl.onGuardianDefeated(u);
           vfxView.spawnExplosionBlast(u.pos, 1.05, false, false, null, worldView);
           state.ki = Math.min(100, state.ki + 25);
           hudView.showToast(`🏆 ${u.name} Dihancurkan! (+25 Ki)`);
@@ -206,6 +212,7 @@
         onParrySuccess: (fxPos) => {
           player.hitstopTimer = 0.055;
           state.ki = Math.min(100, state.ki + 25);
+          if (advCtrl && advCtrl.onPerfectParry) advCtrl.onPerfectParry();
           audioView.playCombatHit(true, true);
           vfxView.spawnShockwaveRing(new THREE.Vector3(player.pos.x, player.pos.y + 2.0, player.pos.z), 0x00f5ff, 11.0, 0.42, 0);
           vfxView.spawnDamagePopup(fxPos, 'PERFECT PARRY!!', '#00f5ff', 4.6);
@@ -230,7 +237,11 @@
       });
 
       const nearNpc = npcCtrl.update(dt, animTime, player.pos);
-      hudView.updateNpcPrompt(nearNpc, state.started, cutsceneActive);
+      if (advCtrl && advCtrl.update) {
+        advCtrl.update(dt, animTime);
+      } else {
+        hudView.updateNpcPrompt(nearNpc, state.started, cutsceneActive);
+      }
 
       // 3. Target Lock-On, Shenron Timer & Environment Lighting
       combatCtrl.updateLockOn(dt, animTime);
@@ -238,7 +249,8 @@
       sceneView.updateEnvironmentLighting(player.pos, worldView);
 
       // 4. Ki Regeneration
-      const kiRate = (state.wishSuperAura || state.wishUltraKame) ? 55 : 22;
+      const baseKiRate = (state.wishSuperAura || state.wishUltraKame) ? 55 : 22;
+      const kiRate = baseKiRate * (advModel ? advModel.getKiRegenMultiplier() : 1.0);
       if (state.kamePhase === 'NONE') {
         state.ki = Math.min(100, state.ki + dt * kiRate);
       }

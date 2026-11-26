@@ -150,6 +150,26 @@
         rCtx.restore();
       }
 
+      // Plot Active Red Ribbon Supply Drop Event Marker (pulsing crimson-gold crate icon)
+      const adv = global.Game && global.Game.Models && global.Game.Models.AdventureModel;
+      if (adv && adv.rrEvent && adv.rrEvent.active) {
+        const rdx = adv.rrEvent.x - player.pos.x;
+        const rdz = adv.rrEvent.z - player.pos.z;
+        const rrx = rdx * cosA - rdz * sinA;
+        const rrz = rdx * sinA + rdz * cosA;
+        const rDist = Math.hypot(rrx, rrz);
+        const rRatio = Math.min(1, rDist / radarRange);
+        const rAng = Math.atan2(rrz, rrx);
+        const bx = cx + Math.cos(rAng) * rRatio * (r * 0.86);
+        const by = cy + Math.sin(rAng) * rRatio * (r * 0.86);
+        const pulse = 4.6 + Math.sin(performance.now() * 0.012) * 1.4;
+        rCtx.fillStyle = '#ff2a55';
+        rCtx.fillRect(bx - pulse / 2, by - pulse / 2, pulse, pulse);
+        rCtx.strokeStyle = '#ffd166';
+        rCtx.lineWidth = 1.4;
+        rCtx.strokeRect(bx - pulse / 2, by - pulse / 2, pulse, pulse);
+      }
+
       rCtx.restore();
     }
   };

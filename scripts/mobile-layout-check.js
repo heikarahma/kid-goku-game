@@ -502,4 +502,111 @@ assert.strictEqual(sandbox.Sound, undefined, 'window.Sound legacy global must no
 assert.strictEqual(sandbox.EnemySystem, undefined, 'window.EnemySystem legacy global must not leak');
 assert(!/prabowo/i.test(html), 'index.html must not contain Prabowo');
 
-console.log('ALL LAYOUT, COMBAT, AUDIO, STORY, NPC, PHYSICS, AI, PARRY & SHENLONG SELF-CHECKS PASSED!');
+// 9. AAA Adventure Pillars 1-4 self-checks: BP/Discovery, Day-Night, Fish+Campfire,
+//    RPG Story Choices, 3 Mentor Quests, Senzu, Praroro Evolution, Sky Ring Time-Trial & RR Drop
+vm.runInContext(fs.readFileSync('src/models/AdventureModel.js', 'utf8'), sandbox, { filename: 'src/models/AdventureModel.js' });
+vm.runInContext(fs.readFileSync('src/controllers/AdventureController.js', 'utf8'), sandbox, { filename: 'src/controllers/AdventureController.js' });
+const adv = G.Models.AdventureModel;
+const advCtrl = G.Controllers.AdventureController;
+const save = G.Models.SaveModel;
+G.Views.AudioView.playDiscoveryFanfare = () => {};
+G.Views.AudioView.playCookSizzle = () => {};
+G.Views.AudioView.playSenzuCrunch = () => {};
+G.Views.AudioView.playQuestAccept = () => {};
+G.Views.AudioView.playQuestComplete = () => {};
+G.Views.AudioView.playRadarPulseScan = () => {};
+G.Views.AudioView.playOssu = () => {};
+G.Views.VfxView.spawnExplosionBlast = () => {};
+G.Views.VfxView.spawnDamagePopup = () => {};
+
+// 9a. Day-Night phase helpers & Campfire rest cycle
+adv.timeOfDay = 12.0;
+assert.strictEqual(adv.getTimePhase(), 'Siang');
+assert.strictEqual(adv.getNightFactor(), 0);
+advCtrl.restAtCampfire();
+assert.strictEqual(adv.getTimePhase(), 'Senja');
+assert(adv.getSunsetFactor() > 0.5);
+advCtrl.restAtCampfire();
+assert.strictEqual(adv.getTimePhase(), 'Malam');
+assert.strictEqual(adv.getNightFactor(), 1.0);
+advCtrl.restAtCampfire();
+assert.strictEqual(adv.getTimePhase(), 'Pagi');
+
+// 9b. Landmark Discovery (first-time only + BP reward)
+G.Views.WorldView.landmarks = [{ name: 'Rumah Gunung Paozu', icon: '🏠', x: -28, z: 48 }];
+G.Views.WorldView.jumpingFish = [{ visible: true, position: new sandbox.THREE.Vector3(-62, 2, 22) }];
+G.Views.WorldView.getRenderedTerrainHeight = () => 14;
+G.Views.WorldView.showRrDrop = () => {};
+G.Views.WorldView.hideRrDrop = () => {};
+G.Views.WorldView.setTrialTargetRing = () => {};
+G.Models.PlayerModel.pos.set(-28, 14, 48);
+G.Models.GameStateModel.started = true;
+G.Models.GameStateModel.shenron.active = false;
+const bpBeforeDisc = save.data.bp;
+advCtrl.update(0.1, 1.0);
+assert(save.data.discoveredLandmarks.includes('Rumah Gunung Paozu'), 'first visit must discover landmark');
+assert.strictEqual(save.data.bp, bpBeforeDisc + 45, 'landmark discovery must grant +45 BP once');
+advCtrl.update(0.1, 2.0);
+assert.strictEqual(save.data.bp, bpBeforeDisc + 45, 're-entering landmark must not double-grant BP');
+
+// 9c. Fish catch + Campfire cook -> Food Buff + speed/damage multiplier
+assert.strictEqual(advCtrl.catchFish(0), true);
+assert.strictEqual(save.data.fishCount, 1);
+assert.strictEqual(advCtrl.cookFishAtCampfire(), true);
+assert.strictEqual(save.data.fishCount, 0);
+assert(adv.foodBuffTimer > 80, 'cooking fish must activate 90s food buff');
+assert(adv.getSpeedMultiplier() > 1.2 && adv.getDamageMultiplier() > 1.15);
+
+// 9d. RPG Story Choice is idempotent & grants permanent upgrade
+const bpBeforeChoice = save.data.bp;
+assert.strictEqual(advCtrl.applyStoryChoice(4, 'A'), true);
+assert.strictEqual(save.data.storyChoices[4], 'A');
+assert.strictEqual(save.data.bp, bpBeforeChoice + 40);
+assert.strictEqual(advCtrl.applyStoryChoice(4, 'B'), false, 'story choice must not be re-claimed');
+
+// 9e. Mentor Quest (Roshi Trial -> 4 destructibles -> permanent Kame charge -20%)
+adv.activeQuest = { id: 'roshi_trial', progress: 0, goal: 4, timer: 60, timeLimit: 60 };
+for (let i = 0; i < 4; i++) advCtrl.onDestructibleShattered({ type: 'boulder' });
+assert(adv.hasCompletedQuest('roshi_trial'), '4 shattered objects must complete Roshi trial');
+assert.strictEqual(adv.getKameChargeMultiplier(), 0.80, 'completed Roshi trial must reduce Kame charge time by 20%');
+
+// 9f. Senzu consumption restores 100% HP/Ki & decrements stock
+save.addSenzu(2);
+const senzuBefore = save.data.senzuCount;
+G.Models.PlayerModel.hp = 20;
+G.Models.GameStateModel.ki = 10;
+assert.strictEqual(advCtrl.useSenzu(), true);
+assert.strictEqual(G.Models.PlayerModel.hp, G.Models.PlayerModel.maxHp);
+assert.strictEqual(G.Models.GameStateModel.ki, 100);
+assert.strictEqual(save.data.senzuCount, senzuBefore - 1);
+
+// 9g. Praroro Evolution scales level & maxHp on defeat
+assert.strictEqual(adv.getPraroroLevel(), 1);
+advCtrl.onPraroroDefeated();
+assert.strictEqual(adv.getPraroroLevel(), 2, 'defeating Praroro must evolve him to Lv.2');
+assert.strictEqual(G.Controllers.EnemyController.maxHp, 130, 'Praroro Lv.2 must have 130 maxHp');
+
+// 9h. Sky Ring Time-Trial awards Gold medal & saves best time
+G.Models.PlayerModel.isNimbus = true;
+advCtrl.onSkyRingPassed(0);
+assert(adv.activeTrial && adv.activeTrial.routeId === 'kame_valley', 'passing ring 0 on Nimbus must start Kame Valley Time-Trial');
+adv.activeTrial.elapsed = 11.2;
+advCtrl.onSkyRingPassed(1);
+advCtrl.onSkyRingPassed(2);
+assert.strictEqual(adv.activeTrial, null, 'passing final ring must complete Time-Trial');
+assert.strictEqual(save.data.trialMedals.kame_valley.medal, 'gold');
+
+// 9i. Red Ribbon Supply Drop hit awards Senzu + BP & clears event
+adv.rrEvent = { active: true, x: 50, y: 14, z: 50, region: 'Padang Timur', timer: 60, cooldown: 0 };
+const senzuPreDrop = save.data.senzuCount;
+assert.strictEqual(advCtrl.checkRrDropHit(new sandbox.THREE.Vector3(52, 14, 50), 6.5), true);
+assert.strictEqual(adv.rrEvent.active, false);
+assert.strictEqual(save.data.senzuCount, senzuPreDrop + 1);
+
+// 9j. Adventure Journal & Campfire modals pause cutscenes safely
+advCtrl.openJournal();
+assert.strictEqual(G.Models.GameStateModel.isCutsceneActive(), true, 'Journal modal must pause combat');
+advCtrl.closeJournal();
+assert.strictEqual(G.Models.GameStateModel.isCutsceneActive(), false);
+
+console.log('ALL LAYOUT, COMBAT, AUDIO, STORY, NPC, PHYSICS, AI, PARRY, SHENLONG & AAA ADVENTURE SELF-CHECKS PASSED!');

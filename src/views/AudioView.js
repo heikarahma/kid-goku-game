@@ -1407,6 +1407,50 @@
         this._noise(1.45, 0.26, 420, 2600, 'bandpass', 0.25, 0.85, 0.75);
         this.setBgmMode('explore');
       }
+    },
+
+    playDiscoveryFanfare() {
+      this.init();
+      if (!this.ctx) return;
+      // Shimmering Zelda/Kakarot-inspired D Major pentatonic discovery chime
+      [587.33, 739.99, 880.00, 1174.66].forEach((f, idx) => {
+        this._tone(f, f * 1.003, 0.55, 0.12, 'triangle', idx * 0.085, 0.65);
+        this._tone(f * 2, f * 2, 0.38, 0.04, 'sine', idx * 0.085 + 0.02, 0.72);
+      });
+    },
+
+    playCookSizzle() {
+      this.init();
+      if (!this.ctx) return;
+      this._noise(0.55, 0.16, 2200, 5200, 'highpass', 0, 1.2, 0.32);
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+        this._tone(f, f, 0.26, 0.11, 'triangle', 0.25 + idx * 0.075, 0.45);
+      });
+    },
+
+    playSenzuCrunch() {
+      this.init();
+      if (!this.ctx) return;
+      this._noise(0.10, 0.28, 1600, 4200, 'bandpass', 0, 1.4, 0.22);
+      [440, 554.37, 659.25, 880, 1108.73].forEach((f, idx) => {
+        this._tone(f, f, 0.34, 0.11, 'sine', 0.06 + idx * 0.055, 0.6);
+      });
+    },
+
+    playQuestAccept() {
+      this.init();
+      if (!this.ctx) return;
+      [392.00, 493.88, 587.33].forEach((f, idx) => {
+        this._tone(f, f, 0.28, 0.13, 'triangle', idx * 0.08, 0.48);
+      });
+    },
+
+    playQuestComplete() {
+      this.init();
+      if (!this.ctx) return;
+      [587.33, 739.99, 880.00, 1174.66, 1479.98].forEach((f, idx) => {
+        this._tone(f, f, 0.42, 0.14, 'triangle', idx * 0.075, 0.58);
+      });
     }
   };
 
