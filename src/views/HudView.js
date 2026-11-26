@@ -358,17 +358,27 @@
         return `<span class="j-chip ${found ? 'found' : ''}">${found ? lm.icon : '🔒'} ${lm.name}</span>`;
       }).join('');
 
+      const npcCtrl = global.Game && global.Game.Controllers && global.Game.Controllers.NpcController;
+      const npcs = (npcCtrl && Array.isArray(npcCtrl.npcs)) ? npcCtrl.npcs : [];
+      const metList = saveData.metNpcs || [];
+      const npcHtml = npcs.map(n => {
+        const met = metList.includes(n.id);
+        return `<span class="j-chip ${met ? 'found' : ''}">${met ? n.icon : '🔒'} ${n.ballId}★ ${n.shortName}</span>`;
+      }).join('');
+
       body.innerHTML = `
         <div class="j-stats-grid">
           <div class="j-stat"><small>Battle Power</small><b>⚡ ${bp}</b><span>${rank}</span></div>
           <div class="j-stat"><small>Bekal Goku</small><b>🫘 ${saveData.senzuCount || 0} · 🐟 ${saveData.fishCount || 0}</b><span>Senzu · Ikan</span></div>
           <div class="j-stat"><small>Rival Praroro</small><b>⚔️ Lv.${saveData.praroroLevel || 1}</b><span>${saveData.enemiesDefeated || 0} Musuh Kalah</span></div>
         </div>
+        <div class="j-section-title">👥 Karakter Side Story (${metList.length}/${npcs.length || 7})</div>
+        <div class="j-chips">${npcHtml}</div>
         <div class="j-section-title">📜 Misi Mentor & Dunia</div>
         ${questHtml}
         <div class="j-section-title">🏁 Sky Ring Time-Trial</div>
         ${trialHtml}
-        <div class="j-section-title">🗺️ Eksplorasi Landmark (${discCount}/${landmarks.length})</div>
+        <div class="j-section-title">🗺️ Eksplorasi Dunia (${discCount}/${landmarks.length})</div>
         <div class="j-chips">${lmHtml}</div>
       `;
 
@@ -378,6 +388,63 @@
 
     hideJournalModal() {
       const modal = document.getElementById('journal-modal');
+      if (modal) modal.classList.remove('open');
+      if (document.body && document.body.classList) document.body.classList.remove('modal-open');
+    },
+
+    showNpcDialogueModal(npc, adv, saveData) {
+      const modal = document.getElementById('npc-dialogue-modal');
+      if (!modal || !npc) return;
+      const badgeEl = document.getElementById('npc-dlg-badge');
+      const nameEl = document.getElementById('npc-dlg-name');
+      const titleEl = document.getElementById('npc-dlg-title');
+      const lineEl = document.getElementById('npc-dlg-line');
+      const gokuEl = document.getElementById('npc-dlg-goku');
+      const replyEl = document.getElementById('npc-dlg-reply');
+      const giftBtn = document.getElementById('npc-talk-gift-btn');
+      const storyBtn = document.getElementById('npc-talk-story-btn');
+      const questBtn = document.getElementById('npc-talk-quest-btn');
+
+      if (badgeEl) badgeEl.innerText = `${npc.icon || '💬'} ${npc.ballId}★`;
+      if (nameEl) nameEl.innerText = npc.name;
+      if (titleEl) titleEl.innerText = npc.title || `Karakter Side Story Bintang ${npc.ballId}★`;
+      if (lineEl) lineEl.innerText = npc.greeting || npc.dialogue;
+      if (gokuEl) gokuEl.innerText = npc.gokuLine || '“Ossu! Senang bertemu denganmu!”';
+      if (replyEl) { replyEl.innerText = ''; replyEl.style.display = 'none'; }
+      if (giftBtn) giftBtn.innerText = npc.giftLabel || '✨ Terima Berkah';
+
+      const unlocked = (saveData && saveData.unlockedStories) || [];
+      const collected = (global.Game.Models.PlayerModel && global.Game.Models.PlayerModel.collectedBallIds) || [];
+      const hasStory = unlocked.includes(npc.ballId) || collected.includes(npc.ballId);
+      if (storyBtn) {
+        storyBtn.innerText = hasStory
+          ? `📖 Buka Side Story Bola ${npc.ballId}★`
+          : `🔍 Petunjuk Lokasi Bola ${npc.ballId}★`;
+      }
+      if (questBtn) {
+        if (npc.questId && adv && adv.QUESTS[npc.questId]) {
+          const qDef = adv.QUESTS[npc.questId];
+          const done = adv.hasCompletedQuest(npc.questId);
+          questBtn.style.display = 'block';
+          questBtn.innerText = done ? `✅ Misi ${qDef.title} (Selesai)` : `📜 Misi: ${qDef.title}`;
+        } else {
+          questBtn.style.display = 'none';
+        }
+      }
+
+      if (document.body && document.body.classList) document.body.classList.add('modal-open');
+      modal.classList.add('open');
+    },
+
+    updateNpcDialogueReply(text) {
+      const replyEl = document.getElementById('npc-dlg-reply');
+      if (!replyEl) return;
+      replyEl.innerText = text;
+      replyEl.style.display = 'block';
+    },
+
+    hideNpcDialogueModal() {
+      const modal = document.getElementById('npc-dialogue-modal');
       if (modal) modal.classList.remove('open');
       if (document.body && document.body.classList) document.body.classList.remove('modal-open');
     },

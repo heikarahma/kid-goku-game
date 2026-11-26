@@ -10,20 +10,23 @@
   'use strict';
 
   const WorldView = {
-  worldSize: 2800,
-  playableRadius: 1020,
+  worldSize: 4400,
+  playableRadius: 1650,
   waterY: 0.5,
-  cloudHeight: 175,
+  cloudHeight: 190,
 
-  // Landmarks & Platforms Registry
+  // Landmarks & Platforms Registry (10 Iconic Open-World Biomes)
   landmarks: [
     { name: 'Rumah Gunung Paozu', x: -28, z: 48, icon: '🏠' },
-    { name: 'Altar Naga Shenron', x: 0, z: -78, icon: '⛩️' },
+    { name: 'Altar Naga Shenlong', x: 0, z: -78, icon: '⛩️' },
     { name: 'Reruntuhan Kuno', x: -145, z: 95, icon: '🪨' },
     { name: 'Pulau Kame House', x: 440, z: -180, icon: '🏝️' },
     { name: 'Pilar Karst Barat', x: -165, z: -175, icon: '⛰️' },
     { name: 'Taman Sakura Utara', x: 0, z: -380, icon: '🌸' },
-    { name: 'Menara Karin (Korin)', x: -360, z: -260, icon: '🗼' }
+    { name: 'Menara Karin (Korin)', x: -360, z: -260, icon: '🗼' },
+    { name: 'Gurun Diablo (Oasis Yamcha)', x: 820, z: 560, icon: '🏜️' },
+    { name: 'Gunung Api Frypan', x: -840, z: 620, icon: '🌋' },
+    { name: 'Lembah Salju Menara Otot', x: 760, z: -780, icon: '❄️' }
   ],
 
   platforms: [],
@@ -62,10 +65,10 @@
   stormFlashes: [],
 
   // Exact rendered terrain mesh cache for pixel-accurate foot/ground contact
-  terrainSegs: 160,
+  terrainSegs: 200,
   terrainGrid: null,
 
-  // Flat-topped karst pillars & plateau definitions
+  // Flat-topped karst pillars & outer-world volcanic/plateau definitions
   pillars: [
     { x: -125, z: -140, topR: 15, baseR: 36, height: 22 },  // Stepping stone plateau
     { x: -165, z: -175, topR: 22, baseR: 48, height: 54 },  // 5-Star Pillar
@@ -74,16 +77,20 @@
     { x: -235, z: 245, topR: 24, baseR: 56, height: 68 },   // Southwest Spire
     { x: 0, z: -380, topR: 48, baseR: 88, height: 42 },     // Sakura Plateau (6-Star)
     { x: -360, z: -260, topR: 40, baseR: 76, height: 26 },  // Korin Base Plateau
-    { x: 390, z: 210, topR: 26, baseR: 62, height: 76 }
+    { x: 390, z: 210, topR: 26, baseR: 62, height: 76 },
+    { x: -840, z: 620, topR: 48, baseR: 145, height: 78 },  // Mount Frypan Volcanic Peak
+    { x: -640, z: -760, topR: 34, baseR: 92, height: 62 }   // Northwest Frontier Karst
   ],
 
-  // Smoothly flattened zones for buildings & spawn
+  // Smoothly flattened zones for buildings, spawn & outer-world biomes
   flatZones: [
     { x: 0, z: 28, r: 34, blendR: 68, targetY: 14 },        // Spawn & Goku Hut clearing
     { x: -28, z: 48, r: 22, blendR: 46, targetY: 14 },      // Goku Hut
     { x: 0, z: -78, r: 26, blendR: 56, targetY: 14 },       // Dragon Altar
     { x: -145, z: 95, r: 28, blendR: 54, targetY: 11 },     // Ancient Ruins
-    { x: 440, z: -180, r: 46, blendR: 88, targetY: 6.5 }    // Kame House Island!
+    { x: 440, z: -180, r: 46, blendR: 88, targetY: 6.5 },   // Kame House Island!
+    { x: 820, z: 560, r: 82, blendR: 165, targetY: 12 },    // Diablo Desert Oasis
+    { x: 760, z: -780, r: 78, blendR: 155, targetY: 22 }    // Muscle Tower Snow Valley
   ],
 
   getTerrainHeight(x, z) {
@@ -261,6 +268,7 @@
     this._buildTerrain(scene);
     this._buildLandmarks(scene);
     this._buildExpandedOpenWorld(scene);
+    this._buildOuterFrontierBiomes(scene);
     this._buildSkyIslandsAndWaterfall(scene);
     this._buildTreesAndFoliage(scene);
     this._buildWildlife(scene);
@@ -313,7 +321,7 @@
   },
 
   _buildSkyDome(scene) {
-    const skyGeo = new THREE.SphereGeometry(2200, 36, 28);
+    const skyGeo = new THREE.SphereGeometry(3400, 36, 28);
     this.skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
@@ -390,15 +398,15 @@
 
     // Radiant Sun Disc + Soft Atmospheric Corona Halo
     this.sunDisc = new THREE.Mesh(
-      new THREE.CircleGeometry(88, 32),
+      new THREE.CircleGeometry(130, 32),
       new THREE.MeshBasicMaterial({ color: 0xfffce0, transparent: true, opacity: 0.96, fog: false })
     );
-    this.sunDisc.position.set(600, 920, -650);
+    this.sunDisc.position.set(920, 1380, -980);
     this.sunDisc.lookAt(0, 0, 0);
     scene.add(this.sunDisc);
 
     this.sunHalo = new THREE.Mesh(
-      new THREE.CircleGeometry(195, 32),
+      new THREE.CircleGeometry(285, 32),
       new THREE.MeshBasicMaterial({
         color: 0xffe89e,
         transparent: true,
@@ -408,9 +416,88 @@
         fog: false
       })
     );
-    this.sunHalo.position.set(596, 915, -646);
+    this.sunHalo.position.set(914, 1372, -974);
     this.sunHalo.lookAt(0, 0, 0);
     scene.add(this.sunHalo);
+  },
+
+  _buildOuterFrontierBiomes(scene) {
+    // 1. GURUN DIABLO (Yamcha's Desert Oasis at 820, 560)
+    const dX = 820, dZ = 560;
+    const dY = this.getRenderedTerrainHeight(dX, dZ);
+    const sandStoneMat = new THREE.MeshLambertMaterial({ color: 0xc98a4b });
+    const oasisMat = new THREE.MeshBasicMaterial({ color: 0x1fc7d4, transparent: true, opacity: 0.85 });
+    const oasis = new THREE.Mesh(new THREE.CircleGeometry(24, 24).rotateX(-Math.PI / 2), oasisMat);
+    oasis.position.set(dX, dY + 0.12, dZ);
+    scene.add(oasis);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.4;
+      const sx = dX + Math.cos(a) * (36 + (i % 2) * 18);
+      const sz = dZ + Math.sin(a) * (36 + (i % 2) * 18);
+      const sy = this.getRenderedTerrainHeight(sx, sz);
+      const spireH = 18 + (i % 3) * 10;
+      const spire = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 7.5, spireH, 7), sandStoneMat);
+      spire.position.set(sx, sy + spireH * 0.5 - 1, sz);
+      spire.castShadow = true;
+      scene.add(spire);
+      this.addCylinderCollider(sx, sz, 6.2, sy - 1, sy + spireH);
+      if (i < 4) {
+        const palm = this._createPalmTree();
+        palm.position.set(dX + Math.cos(a + 0.35) * 26, dY, dZ + Math.sin(a + 0.35) * 26);
+        scene.add(palm);
+      }
+    }
+
+    // 2. GUNUNG API FRYPAN (Ox-King's Fire Mountain Fortress at -840, 620)
+    const fX = -840, fZ = 620;
+    const fY = this.getRenderedTerrainHeight(fX, fZ);
+    const basaltMat = new THREE.MeshLambertMaterial({ color: 0x3b2a28 });
+    const lavaMat = new THREE.MeshBasicMaterial({ color: 0xff5400, transparent: true, opacity: 0.88, side: THREE.DoubleSide });
+    const lavaRing = new THREE.Mesh(new THREE.RingGeometry(18, 36, 28).rotateX(-Math.PI / 2), lavaMat);
+    lavaRing.position.set(fX, fY + 0.25, fZ);
+    scene.add(lavaRing);
+    const castleBase = new THREE.Mesh(new THREE.CylinderGeometry(13, 16, 16, 10), basaltMat);
+    castleBase.position.set(fX, fY + 8, fZ);
+    castleBase.castShadow = true;
+    const castleRoof = new THREE.Mesh(new THREE.ConeGeometry(16, 11, 10), new THREE.MeshLambertMaterial({ color: 0xb5172d }));
+    castleRoof.position.set(fX, fY + 21.5, fZ);
+    scene.add(castleBase, castleRoof);
+    this.addCylinderCollider(fX, fZ, 15, fY - 2, fY + 26);
+    this.platforms.push({ shape: 'circle', x: fX, z: fZ, r: 46, y: fY });
+
+    // 3. LEMBAH SALJU MENARA OTOT (Muscle Tower Frost Valley at 760, -780)
+    const sX = 760, sZ = -780;
+    const sY = this.getRenderedTerrainHeight(sX, sZ);
+    const steelMat = new THREE.MeshPhongMaterial({ color: 0x8d99ae, shininess: 45 });
+    const redBandMat = new THREE.MeshLambertMaterial({ color: 0xd90429 });
+    const snowMat = new THREE.MeshLambertMaterial({ color: 0xf0f7ff });
+    const pineMat = new THREE.MeshLambertMaterial({ color: 0x2a6f5b });
+    for (let fl = 0; fl < 4; fl++) {
+      const w = 18 - fl * 1.4;
+      const tier = new THREE.Mesh(new THREE.BoxGeometry(w, 12, w), steelMat);
+      tier.position.set(sX, sY + 6 + fl * 12, sZ);
+      tier.castShadow = true;
+      const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 1.4, w + 0.5), redBandMat);
+      band.position.set(sX, sY + 11 + fl * 12, sZ);
+      scene.add(tier, band);
+    }
+    this.addBoxCollider(sX, sZ, 9.5, 9.5, sY - 2, sY + 50);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const px = sX + Math.cos(a) * (34 + (i % 3) * 16);
+      const pz = sZ + Math.sin(a) * (34 + (i % 3) * 16);
+      const py = this.getRenderedTerrainHeight(px, pz);
+      const pine = new THREE.Group();
+      pine.position.set(px, py, pz);
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.7, 4, 6), basaltMat);
+      tr.position.y = 2;
+      const c1 = new THREE.Mesh(new THREE.ConeGeometry(3.6, 8.5, 7), pineMat);
+      c1.position.y = 6.5;
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(2.4, 4.2, 7), snowMat);
+      cap.position.y = 9.2;
+      pine.add(tr, c1, cap);
+      scene.add(pine);
+    }
   },
 
   _buildTerrain(scene) {
@@ -427,6 +514,9 @@
     const cRock = new THREE.Color(0x8b765b);
     const cCliff = new THREE.Color(0x72614b);
     const cSand = new THREE.Color(0xe6cf8e);
+    const cDesert = new THREE.Color(0xdba858);
+    const cVolcanic = new THREE.Color(0x4b3532);
+    const cSnow = new THREE.Color(0xeaf4ff);
     const cPath = new THREE.Color(0xc99c62);
 
     for (let i = 0; i < pos.count; i++) {
@@ -438,8 +528,16 @@
 
       let c = ((Math.sin(x * 0.04) + Math.cos(z * 0.04)) > 0.2) ? cMeadow : cGrass;
 
+      // Outer Frontier Biome Surface Tinting (Desert, Volcanic, Snow)
+      const distDesert = Math.hypot(x - 820, z - 560);
+      const distVolcano = Math.hypot(x + 840, z - 620);
+      const distSnow = Math.hypot(x - 760, z + 780);
+
       // Sandy beaches near water
       if (y < 2.6) c = cSand;
+      else if (distSnow < 280) c = cSnow;
+      else if (distVolcano < 260) c = cVolcanic;
+      else if (distDesert < 290) c = cDesert;
       else if (y > 85) c = cCliff;
       else if (y > 46) {
         // Check if on flat plateau top vs cliff wall
@@ -1386,15 +1484,15 @@
       scene.add(tuftMesh);
     }
 
-    // Lush Open-World Forest Trees across Mount Paozu
+    // Lush Open-World Forest Trees across Expanded Mount Paozu Frontier
     let placed = 0;
     let attempts = 0;
-    while (placed < 260 && attempts < 900) {
+    while (placed < 360 && attempts < 1400) {
       attempts++;
-      const tx = (Math.random() - 0.5) * 1950;
-      const tz = (Math.random() - 0.5) * 1950;
-      if (Math.hypot(tx, tz) > 960) continue;
-      // Avoid spawn, hut, altar, ruins, kame island, korin tower
+      const tx = (Math.random() - 0.5) * 3050;
+      const tz = (Math.random() - 0.5) * 3050;
+      if (Math.hypot(tx, tz) > 1560) continue;
+      // Avoid spawn, landmarks, desert, volcano & snow valley
       if (Math.hypot(tx, tz - 25) < 28) continue;
       if (Math.hypot(tx + 28, tz - 48) < 22) continue;
       if (Math.hypot(tx, tz + 78) < 28) continue;
@@ -1402,6 +1500,9 @@
       if (Math.hypot(tx - 440, tz + 180) < 75) continue;
       if (Math.hypot(tx + 360, tz + 260) < 35) continue;
       if (Math.hypot(tx, tz + 380) < 55) continue;
+      if (Math.hypot(tx - 820, tz - 560) < 260) continue;
+      if (Math.hypot(tx + 840, tz - 620) < 250) continue;
+      if (Math.hypot(tx - 760, tz + 780) < 260) continue;
 
       const ty = this.getTerrainHeight(tx, tz);
       if (ty < 3.2 || ty > 44) continue;
@@ -1434,11 +1535,11 @@
 
   _buildCloudsAndMotes(scene) {
     const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.88 });
-    for (let c = 0; c < 52; c++) {
+    for (let c = 0; c < 76; c++) {
       const cloud = new THREE.Group();
-      const bx = (Math.random() - 0.5) * 2200;
-      const by = this.cloudHeight + (Math.random() - 0.5) * 48;
-      const bz = (Math.random() - 0.5) * 2200;
+      const bx = (Math.random() - 0.5) * 3400;
+      const by = this.cloudHeight + (Math.random() - 0.5) * 56;
+      const bz = (Math.random() - 0.5) * 3400;
       cloud.position.set(bx, by, bz);
       for (let p = 0; p < 5; p++) {
         const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(14 + Math.random() * 6, 1), cloudMat);
@@ -1772,7 +1873,11 @@
       { x: -330, y: 162, z: -310, ry: 4.5 },
       // Scenic Northern Canyon Rings
       { x: -85, y: 58, z: -225, ry: 0.4 },
-      { x: -20, y: 74, z: -305, ry: 0.1 }
+      { x: -20, y: 74, z: -305, ry: 0.1 },
+      // Outer Frontier Express Flight Rings (Diablo Desert, Frypan Volcano, Frost Valley)
+      { x: 580, y: 72, z: 340, ry: -0.8 },
+      { x: -540, y: 88, z: 380, ry: 0.85 },
+      { x: 510, y: 82, z: -520, ry: -2.3 }
     ];
 
     ringCoords.forEach((rc, idx) => {
@@ -1894,10 +1999,10 @@
   scatterDragonBallsAgain() {
     const altSpots = [
       { region: 'Lembah Timur', x: 165, z: 75 },
-      { region: 'Puncak Tenggara', x: 255, z: 225 },
+      { region: 'Gurun Diablo (Oasis Yamcha)', x: 820, z: 515 },
       { region: 'Pantai Kame House', x: 425, z: -210 },
-      { region: 'Puncak Barat Daya', x: -235, z: 245 },
-      { region: 'Puncak Karst Timur', x: 210, z: -130 },
+      { region: 'Gunung Api Frypan', x: -840, z: 580 },
+      { region: 'Lembah Salju Menara Otot', x: 760, z: -735 },
       { region: 'Hutan Utara', x: -95, z: -295 },
       { region: 'Puncak Menara Karin', x: -360, z: -260, forceY: 197.8 }
     ];
@@ -2062,11 +2167,11 @@
       p.rotation.y += dt * 2.3;
     }
 
-    // Gentle cloud drift
+    // Gentle cloud drift across expanded 4400m world
     for (let i = 0; i < this.clouds.length; i++) {
       const c = this.clouds[i];
       c.position.x += c.userData.speed * dt;
-      if (c.position.x > 1200) c.position.x = -1200;
+      if (c.position.x > 1800) c.position.x = -1800;
     }
 
     // Chimney smoke rise

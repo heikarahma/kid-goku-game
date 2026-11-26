@@ -609,4 +609,28 @@ assert.strictEqual(G.Models.GameStateModel.isCutsceneActive(), true, 'Journal mo
 advCtrl.closeJournal();
 assert.strictEqual(G.Models.GameStateModel.isCutsceneActive(), false);
 
-console.log('ALL LAYOUT, COMBAT, AUDIO, STORY, NPC, PHYSICS, AI, PARRY, SHENLONG & AAA ADVENTURE SELF-CHECKS PASSED!');
+// 10. Expanded 4400m World & 7 Interactive Side Story Characters (1★-7★)
+const worldSrc = fs.readFileSync('src/views/WorldView.js', 'utf8');
+assert(worldSrc.includes('worldSize: 4400') && worldSrc.includes('playableRadius: 1650'), 'WorldView must be expanded to 4400m / 1650m playableRadius');
+assert(worldSrc.includes('Gurun Diablo') && worldSrc.includes('Gunung Api Frypan') && worldSrc.includes('Lembah Salju Menara Otot'), '3 outer frontier biomes must exist');
+
+// Verify interactive NPC dialogue, unique character gift, first-meet BP, and cutscene pause
+const fakeGohan = {
+  id: 'gohan', ballId: 4, name: 'Roh Kakek Gohan', shortName: 'KAKEK GOHAN', icon: '👴',
+  pos: new sandbox.THREE.Vector3(-32, 14, 56), rewardCooldown: 0, happyTimer: 0,
+  giftType: 'gohan_blessing', giftLabel: 'Doa Kakek', greeting: 'Halo Goku!', gokuLine: 'Kakek!', replyLine: 'Semangat!', dialogue: 'Jaga diri!'
+};
+const bpBeforeMeet = save.data.bp;
+const fishBeforeGift = save.data.fishCount;
+advCtrl.openNpcDialogue(fakeGohan);
+assert.strictEqual(G.Models.GameStateModel.isCutsceneActive(), true, 'NPC dialogue must pause combat');
+assert(save.data.metNpcs.includes('gohan'), 'talking to NPC must record metNpcs');
+assert.strictEqual(save.data.bp, bpBeforeMeet + 25, 'first meeting with Side Story character must award +25 BP');
+assert.strictEqual(advCtrl.claimNpcGift(), true, 'character gift must succeed off cooldown');
+assert.strictEqual(save.data.fishCount, fishBeforeGift + 1, 'Grandpa Gohan blessing must grant +1 Paozu Fish');
+assert.strictEqual(advCtrl.claimNpcGift(), false, 'character gift must enforce cooldown on repeat');
+assert.strictEqual(advCtrl.greetNpcOssu(), true);
+advCtrl.closeNpcDialogue();
+assert.strictEqual(G.Models.GameStateModel.isCutsceneActive(), false);
+
+console.log('ALL LAYOUT, COMBAT, AUDIO, STORY, NPC, PHYSICS, AI, PARRY, SHENLONG, AAA ADVENTURE & 7-CAST SELF-CHECKS PASSED!');

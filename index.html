@@ -14,7 +14,7 @@
     content="Mainkan langsung di browser (PC & HP)! Jelajahi Gunung Paozu, Kame House, & Menara Karin, temukan 7 Bola Naga, dan bangkitkan Shenron.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="src/views/styles/main.css?v=9">
+  <link rel="stylesheet" href="src/views/styles/main.css?v=10">
   <title>Dragon Ball: Beyond the Clouds - Open World 3D Adventure</title>
 </head>
 
@@ -290,6 +290,31 @@
     </div>
   </div>
 
+  <!-- Interactive Side Story Character Dialogue Modal (Goku <-> 1★..7★ Cast) -->
+  <div id="npc-dialogue-modal" class="adv-modal">
+    <div class="adv-modal-box npc-dlg-box">
+      <div class="adv-modal-head">
+        <div class="npc-dlg-who">
+          <span class="npc-dlg-badge" id="npc-dlg-badge">👴 4★</span>
+          <div>
+            <div class="npc-dlg-name" id="npc-dlg-name">Roh Kakek Gohan</div>
+            <div class="npc-dlg-title" id="npc-dlg-title">Penjaga Bola Bintang 4</div>
+          </div>
+        </div>
+        <button class="adv-close-btn" id="npc-dialogue-close-btn" aria-label="Tutup">✕</button>
+      </div>
+      <div class="npc-dlg-bubble" id="npc-dlg-line"></div>
+      <div class="npc-dlg-goku" id="npc-dlg-goku"></div>
+      <div class="npc-dlg-reply" id="npc-dlg-reply"></div>
+      <div class="npc-dlg-actions">
+        <button class="npc-dlg-btn primary" id="npc-talk-gift-btn">✨ Terima Berkah</button>
+        <button class="npc-dlg-btn" id="npc-talk-story-btn">📖 Side Story</button>
+        <button class="npc-dlg-btn" id="npc-talk-quest-btn">📜 Misi</button>
+        <button class="npc-dlg-btn" id="npc-talk-ossu-btn">👋 Sapa "Ossu! Ora Goku!"</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Shenlong Summoned Interactive 3-Wish Modal -->
   <div id="shenron-modal">
     <div class="shenron-box">
@@ -344,38 +369,38 @@
   <script src="assets/audio/ossu_sfx_data.js"></script>
 
   <!-- 3. Config & Utilities -->
-  <script src="src/config/GameConfig.js?v=5"></script>
+  <script src="src/config/GameConfig.js?v=10"></script>
   <script src="src/utils/MathUtils.js?v=5"></script>
   <script src="src/utils/TerrainPhysics.js?v=8"></script>
 
   <!-- 4. MVC — Models -->
-  <script src="src/models/SaveModel.js?v=9"></script>
+  <script src="src/models/SaveModel.js?v=10"></script>
   <script src="src/models/StoryModel.js?v=9"></script>
-  <script src="src/models/AdventureModel.js?v=9"></script>
-  <script src="src/models/GameStateModel.js?v=9"></script>
+  <script src="src/models/AdventureModel.js?v=10"></script>
+  <script src="src/models/GameStateModel.js?v=10"></script>
   <script src="src/models/PlayerModel.js?v=5"></script>
 
   <!-- 5. MVC — Views -->
   <script src="src/views/AudioView.js?v=9"></script>
   <script src="src/views/VfxView.js?v=7"></script>
-  <script src="src/views/HudView.js?v=9"></script>
-  <script src="src/views/RadarView.js?v=9"></script>
+  <script src="src/views/HudView.js?v=10"></script>
+  <script src="src/views/RadarView.js?v=10"></script>
   <script src="src/views/StoryView.js?v=9"></script>
   <script src="src/views/ShenlongView.js?v=7"></script>
-  <script src="src/views/WorldView.js?v=9"></script>
-  <script src="src/views/SceneView.js?v=9"></script>
+  <script src="src/views/WorldView.js?v=10"></script>
+  <script src="src/views/SceneView.js?v=10"></script>
   <script src="src/views/PlayerView.js?v=5"></script>
 
   <!-- 6. MVC — Controllers & Application Bootstrap -->
   <script src="src/controllers/EnemyController.js?v=9"></script>
   <script src="src/controllers/GuardianController.js?v=8"></script>
-  <script src="src/controllers/NpcController.js?v=7"></script>
+  <script src="src/controllers/NpcController.js?v=10"></script>
   <script src="src/controllers/StoryController.js?v=9"></script>
-  <script src="src/controllers/AdventureController.js?v=9"></script>
+  <script src="src/controllers/AdventureController.js?v=10"></script>
   <script src="src/controllers/CombatController.js?v=9"></script>
   <script src="src/controllers/PlayerController.js?v=9"></script>
   <script src="src/controllers/WorldController.js?v=9"></script>
-  <script src="src/controllers/InputController.js?v=9"></script>
+  <script src="src/controllers/InputController.js?v=10"></script>
   <script src="src/controllers/GameController.js?v=9"></script>
 </body>
 

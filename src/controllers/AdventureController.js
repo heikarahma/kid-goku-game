@@ -164,17 +164,18 @@
         }
       };
 
-      // Priority 1: NPC Mentors (Roshi & Karin)
+      // Priority 1: All 7 Dragon Ball Side Story Characters (1★–7★)
       const nearNpc = npcCtrl ? npcCtrl.nearestNpc : null;
       if (nearNpc) {
         const d = playerPos.distanceTo(nearNpc.pos);
-        const qId = nearNpc.id === 'roshi' ? 'roshi_trial' : 'karin_trial';
-        const qDone = adv.hasCompletedQuest(qId);
-        const qActive = adv.activeQuest && adv.activeQuest.id === qId;
-        const actionText = qActive
-          ? `Progres ${adv.QUESTS[qId].title}`
-          : (!qDone ? `Misi: ${nearNpc.name}` : `Bicara · ${nearNpc.name}`);
-        consider({ kind: 'npc', id: nearNpc.id, actionText, icon: '💬', ref: nearNpc }, d);
+        const tag = nearNpc.ballId ? ` (${nearNpc.ballId}★)` : '';
+        consider({
+          kind: 'npc',
+          id: nearNpc.id,
+          actionText: `Bicara · ${nearNpc.name}${tag}`,
+          icon: nearNpc.icon || '💬',
+          ref: nearNpc
+        }, d);
       }
 
       // Priority 2: Goku Campfire (-15, 41)
@@ -229,7 +230,7 @@
       const target = adv.nearestInteract;
       if (!target) return false;
 
-      if (target.kind === 'npc') return this._interactMentorNpc(target.ref);
+      if (target.kind === 'npc') { this.openNpcDialogue(target.ref); return true; }
       if (target.kind === 'campfire') { this.openCampfireMenu(); return true; }
       if (target.kind === 'hoverpod') return this._interactHoverPod();
       if (target.kind === 'fish') return this.catchFish(target.id);
@@ -237,40 +238,187 @@
       return false;
     },
 
-    _interactMentorNpc(npc) {
+    openNpcDialogue(npc) {
+      if (!npc) return false;
       const adv = global.Game.Models.AdventureModel;
+      const save = global.Game.Models.SaveModel;
+      const state = global.Game.Models.GameStateModel;
+      const player = global.Game.Models.PlayerModel;
+      const hud = global.Game.Views.HudView;
+      const audio = global.Game.Views.AudioView;
+
+      if (adv.journalOpen) this.closeJournal();
+      if (adv.campfireOpen) this.closeCampfireMenu();
+
+      // Turn Goku toward the Side Story character & trigger friendly wave
+      if (player && player.pos && npc.pos) {
+        player.rotY = Math.atan2(npc.pos.x - player.pos.x, npc.pos.z - player.pos.z);
+      }
+      npc.happyTimer = 3.0;
+      state.resetKeys();
+      adv.dialogueNpc = npc;
+
+      if (save.meetNpc(npc.id)) {
+        save.addBp(25);
+        if (audio && audio.playDiscoveryFanfare) audio.playDiscoveryFanfare();
+      }
+      if (hud && hud.showNpcDialogueModal) {
+        hud.showNpcDialogueModal(npc, adv, save.data);
+      }
+      if (hud && hud.updateAdventureHud) hud.updateAdventureHud(adv, save.data);
+      return true;
+    },
+
+    closeNpcDialogue() {
+      const adv = global.Game.Models.AdventureModel;
+      const hud = global.Game.Views.HudView;
+      adv.dialogueNpc = null;
+      if (hud && hud.hideNpcDialogueModal) hud.hideNpcDialogueModal();
+    },
+
+    claimNpcGift() {
+      const adv = global.Game.Models.AdventureModel;
+      const npc = adv.dialogueNpc;
+      if (!npc) return false;
+      const state = global.Game.Models.GameStateModel;
+      const player = global.Game.Models.PlayerModel;
+      const save = global.Game.Models.SaveModel;
+      const audio = global.Game.Views.AudioView;
+      const vfx = global.Game.Views.VfxView;
+      const hud = global.Game.Views.HudView;
+      const worldCtrl = global.Game.Controllers.WorldController;
+
+      if (npc.rewardCooldown > 0) {
+        const msg = `⏳ ${npc.name} sedang beristirahat (${Math.ceil(npc.rewardCooldown)}d lagi sebelum berkah berikutnya).`;
+        if (hud && hud.updateNpcDialogueReply) hud.updateNpcDialogueReply(msg);
+        return false;
+      }
+
+      npc.rewardCooldown = 15.0;
+      npc.happyTimer = 2.8;
+      if (audio && audio.playBallCollect) audio.playBallCollect(3);
+
+      const type = npc.giftType || 'roshi_buff';
+      let popup = 'BERKAH!';
+      let ringCol = 0xffe066;
+
+      if (type === 'bulma_scan') {
+        state.ki = 100;
+        ringCol = 0x48ff9b;
+        popup = 'RADAR KALIBRASI!';
+        if (worldCtrl && worldCtrl.triggerRadarPulse) worldCtrl.triggerRadarPulse();
+      } else if (type === 'yamcha_fury') {
+        player.hp = player.maxHp;
+        adv.storyBuffKind = 'melee';
+        adv.storyBuffTimer = 60;
+        ringCol = 0xfacc15;
+        popup = 'TINJU SERIGALA!';
+      } else if (type === 'gohan_blessing') {
+        player.hp = player.maxHp;
+        state.ki = 100;
+        save.addFish(1);
+        ringCol = 0xffd166;
+        popup = 'DOA KAKEK +1 IKAN!';
+      } else if (type === 'krillin_boost') {
+        state.ki = 100;
+        player.nimbusBoostTimer = Math.max(player.nimbusBoostTimer, 15.0);
+        ringCol = 0x38bdf8;
+        popup = 'TURBO KRILLIN!';
+      } else if (type === 'chichi_bento') {
+        player.hp = player.maxHp;
+        state.ki = 100;
+        adv.foodBuffTimer = Math.max(adv.foodBuffTimer, 60);
+        ringCol = 0xf472b6;
+        popup = 'BENTO CHI-CHI!';
+      } else if (type === 'karin_senzu') {
+        player.hp = player.maxHp;
+        state.ki = 100;
+        if ((save.data.senzuCount || 0) < 3) save.addSenzu(1);
+        ringCol = 0x48ff9b;
+        popup = 'SENZU 100%!';
+      } else {
+        player.hp = player.maxHp;
+        state.ki = 100;
+        player.nimbusBoostTimer = Math.max(player.nimbusBoostTimer, 10.0);
+        popup = 'KAME BUFF!';
+      }
+
+      if (vfx && vfx.spawnShockwaveRing) {
+        vfx.spawnShockwaveRing(new THREE.Vector3(player.pos.x, player.pos.y + 1.5, player.pos.z), ringCol, 10, 0.55);
+      }
+      if (vfx && vfx.spawnDamagePopup) vfx.spawnDamagePopup(player.pos, popup, '#80ffdb', 4.2);
+      if (hud && hud.updateNpcDialogueReply) hud.updateNpcDialogueReply(`${npc.icon} ${npc.replyLine}`);
+      if (hud && hud.updateAdventureHud) hud.updateAdventureHud(adv, save.data);
+      return true;
+    },
+
+    acceptNpcQuest() {
+      const adv = global.Game.Models.AdventureModel;
+      const npc = adv.dialogueNpc;
+      if (!npc || !npc.questId) return false;
+      const qDef = adv.QUESTS[npc.questId];
+      if (!qDef) return false;
       const save = global.Game.Models.SaveModel;
       const hud = global.Game.Views.HudView;
       const audio = global.Game.Views.AudioView;
-      const worldCtrl = global.Game.Controllers.WorldController;
 
-      const qId = npc.id === 'roshi' ? 'roshi_trial' : 'karin_trial';
-      const qDef = adv.QUESTS[qId];
-
-      // Offer mentor quest if not yet completed and not currently running this quest
-      if (qDef && !adv.hasCompletedQuest(qId)) {
-        if (adv.activeQuest && adv.activeQuest.id === qId) {
-          hud.showToast(`📜 <b>${qDef.title}</b> (${adv.activeQuest.progress}/${qDef.goal})<br><small>${qDef.desc}</small>`);
-          return true;
-        }
-        adv.activeQuest = {
-          id: qId,
-          progress: 0,
-          goal: qDef.goal,
-          timer: qDef.timeLimit,
-          timeLimit: qDef.timeLimit
-        };
-        if (audio && audio.playQuestAccept) audio.playQuestAccept();
-        hud.showToast(`📜 MISI BARU: <b>${qDef.title}</b>!<br><small>${qDef.desc} → ${qDef.rewardLabel}</small>`);
-        hud.updateAdventureHud(adv, save.data);
+      if (adv.hasCompletedQuest(npc.questId)) {
+        if (hud && hud.updateNpcDialogueReply) hud.updateNpcDialogueReply(`✅ Misi "${qDef.title}" sudah kamu selesaikan dengan gemilang!`);
+        return false;
+      }
+      if (adv.activeQuest && adv.activeQuest.id === npc.questId) {
+        if (hud && hud.updateNpcDialogueReply) hud.updateNpcDialogueReply(`📜 Progres ${qDef.title}: ${adv.activeQuest.progress}/${qDef.goal} — ${qDef.desc}`);
         return true;
       }
+      adv.activeQuest = {
+        id: npc.questId,
+        progress: 0,
+        goal: qDef.goal,
+        timer: qDef.timeLimit,
+        timeLimit: qDef.timeLimit
+      };
+      if (audio && audio.playQuestAccept) audio.playQuestAccept();
+      if (hud && hud.updateNpcDialogueReply) hud.updateNpcDialogueReply(`📜 MISI DITERIMA: ${qDef.title}! ${qDef.desc}`);
+      if (hud && hud.updateAdventureHud) hud.updateAdventureHud(adv, save.data);
+      return true;
+    },
 
-      // Already completed mentor quest -> grant normal heal/buff (+ extra Senzu refill from Karin!)
-      worldCtrl.triggerNpcTalk();
-      if (npc.id === 'karin' && save.data.senzuCount < 3 && npc.rewardCooldown >= 14.5) {
-        save.addSenzu(1);
-        hud.updateAdventureHud(adv, save.data);
+    openNpcSideStory() {
+      const adv = global.Game.Models.AdventureModel;
+      const npc = adv.dialogueNpc;
+      if (!npc || !npc.ballId) return false;
+      const ballId = npc.ballId;
+      const storyCtrl = global.Game.Controllers.StoryController;
+      const worldView = global.Game.Views.WorldView;
+      const player = global.Game.Models.PlayerModel;
+      const hud = global.Game.Views.HudView;
+      const unlocked = storyCtrl && storyCtrl._getUnlockedIds ? storyCtrl._getUnlockedIds() : [];
+
+      if (unlocked.includes(ballId)) {
+        this.closeNpcDialogue();
+        storyCtrl.show(ballId, false);
+        return true;
+      }
+      const ball = worldView && worldView.dragonBalls ? worldView.dragonBalls.find(b => b.id === ballId) : null;
+      const distTxt = ball && player && player.pos
+        ? ` (${Math.round(player.pos.distanceTo(ball.mesh.position))} m dari sini di ${ball.region})`
+        : '';
+      if (hud && hud.updateNpcDialogueReply) {
+        hud.updateNpcDialogueReply(`🔒 Temukan Bola Naga Bintang ${ballId}★ terlebih dulu${distTxt} untuk membuka Side Story ${npc.name}!`);
+      }
+      return false;
+    },
+
+    greetNpcOssu() {
+      const adv = global.Game.Models.AdventureModel;
+      const npc = adv.dialogueNpc;
+      if (!npc) return false;
+      const audio = global.Game.Views.AudioView;
+      const hud = global.Game.Views.HudView;
+      npc.happyTimer = 3.2;
+      if (audio && audio.playOssu) audio.playOssu();
+      if (hud && hud.updateNpcDialogueReply) {
+        hud.updateNpcDialogueReply(`👋 Goku: "Ossu! Ora Goku!" — ${npc.name}: ${npc.dialogue}`);
       }
       return true;
     },

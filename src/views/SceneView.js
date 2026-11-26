@@ -26,13 +26,13 @@
       this.canvas = document.getElementById('game-canvas');
       this.scene = new THREE.Scene();
       this.scene.background = new THREE.Color(0x52a7f2);
-      this.scene.fog = new THREE.FogExp2(cfg.fogColorDay, 0.00105);
+      this.scene.fog = new THREE.FogExp2(cfg.fogColorDay, 0.00072);
 
       this.camera = new THREE.PerspectiveCamera(
         60,
         window.innerWidth / window.innerHeight,
         0.5,
-        3200
+        5200
       );
 
       this.renderer = new THREE.WebGLRenderer({
@@ -124,8 +124,8 @@
         .lerp(lc.fogNight, night)
         .lerp(lc.fogStorm, storm);
       this.scene.fog.density = THREE.MathUtils.lerp(
-        THREE.MathUtils.lerp(0.00105, 0.00145, night),
-        0.0022,
+        THREE.MathUtils.lerp(0.00072, 0.00105, night),
+        0.00175,
         storm
       );
       this.sunLight.color.setHex(0xfff5cf)

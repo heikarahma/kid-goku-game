@@ -23,7 +23,8 @@
       fishCount: 0,
       trialMedals: {},
       praroroLevel: 1,
-      dinoBefriended: false
+      dinoBefriended: false,
+      metNpcs: []
     },
 
     load() {
@@ -35,6 +36,7 @@
           if (!Array.isArray(this.data.unlockedStories)) this.data.unlockedStories = [];
           if (!Array.isArray(this.data.discoveredLandmarks)) this.data.discoveredLandmarks = [];
           if (!Array.isArray(this.data.completedQuests)) this.data.completedQuests = [];
+          if (!Array.isArray(this.data.metNpcs)) this.data.metNpcs = [];
           if (!this.data.storyChoices || typeof this.data.storyChoices !== 'object') this.data.storyChoices = {};
           if (!this.data.trialMedals || typeof this.data.trialMedals !== 'object') this.data.trialMedals = {};
           this.data.bp = Math.max(10, Number(this.data.bp) || 10);
@@ -151,6 +153,13 @@
     befriendDino() {
       if (this.data.dinoBefriended) return false;
       this.data.dinoBefriended = true;
+      this.save();
+      return true;
+    },
+
+    meetNpc(npcId) {
+      if (!npcId || this.data.metNpcs.includes(npcId)) return false;
+      this.data.metNpcs.push(npcId);
       this.save();
       return true;
     }

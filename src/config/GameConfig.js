@@ -33,7 +33,7 @@
     fogColorDay: 0xa6d8fa,
     fogColorStorm: 0x110c24,
     kameBeamLength: 135,
-    radarRanges: [320, 680, 1450],
+    radarRanges: [380, 950, 2100],
     defaultSpawn: { x: 0, z: 26 }
   });
 

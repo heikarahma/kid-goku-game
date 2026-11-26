@@ -120,6 +120,7 @@
           if (advCtrl) {
             if (advCtrl.closeJournal) advCtrl.closeJournal();
             if (advCtrl.closeCampfireMenu) advCtrl.closeCampfireMenu();
+            if (advCtrl.closeNpcDialogue) advCtrl.closeNpcDialogue();
           }
         }
       });
@@ -379,6 +380,11 @@
       onClick('campfire-rest-btn', () => advCtrl() && advCtrl().restAtCampfire());
       onClick('campfire-close-btn', () => advCtrl() && advCtrl().closeCampfireMenu());
       onClick('journal-close-btn', () => advCtrl() && advCtrl().closeJournal());
+      onClick('npc-dialogue-close-btn', () => advCtrl() && advCtrl().closeNpcDialogue());
+      onClick('npc-talk-gift-btn', () => advCtrl() && advCtrl().claimNpcGift());
+      onClick('npc-talk-story-btn', () => advCtrl() && advCtrl().openNpcSideStory());
+      onClick('npc-talk-quest-btn', () => advCtrl() && advCtrl().acceptNpcQuest());
+      onClick('npc-talk-ossu-btn', () => advCtrl() && advCtrl().greetNpcOssu());
 
       // Dragon Ball 1-7 archive slots
       document.querySelectorAll('.db-slot[data-ball-id]').forEach(slot => {

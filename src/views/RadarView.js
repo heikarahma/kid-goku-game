@@ -150,6 +150,31 @@
         rCtx.restore();
       }
 
+      // Plot 7 Side Story Characters on Dragon Radar (cyan dots)
+      const npcCtrl = global.Game && global.Game.Controllers && global.Game.Controllers.NpcController;
+      if (npcCtrl && Array.isArray(npcCtrl.npcs)) {
+        for (let i = 0; i < npcCtrl.npcs.length; i++) {
+          const npc = npcCtrl.npcs[i];
+          const ndx = npc.pos.x - player.pos.x;
+          const ndz = npc.pos.z - player.pos.z;
+          const nrx = ndx * cosA - ndz * sinA;
+          const nrz = ndx * sinA + ndz * cosA;
+          const nDist = Math.hypot(nrx, nrz);
+          if (nDist > radarRange) continue;
+          const nRatio = nDist / radarRange;
+          const nAng = Math.atan2(nrz, nrx);
+          const nx = cx + Math.cos(nAng) * nRatio * (r * 0.88);
+          const ny = cy + Math.sin(nAng) * nRatio * (r * 0.88);
+          rCtx.beginPath();
+          rCtx.arc(nx, ny, 2.8, 0, Math.PI * 2);
+          rCtx.fillStyle = '#38bdf8';
+          rCtx.fill();
+          rCtx.strokeStyle = '#ffffff';
+          rCtx.lineWidth = 0.9;
+          rCtx.stroke();
+        }
+      }
+
       // Plot Active Red Ribbon Supply Drop Event Marker (pulsing crimson-gold crate icon)
       const adv = global.Game && global.Game.Models && global.Game.Models.AdventureModel;
       if (adv && adv.rrEvent && adv.rrEvent.active) {

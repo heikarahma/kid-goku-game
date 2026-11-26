@@ -75,7 +75,9 @@
     { region: 'Padang Timur Paozu', x: 96, z: -24 },
     { region: 'Tepi Sungai Utara', x: -64, z: -135 },
     { region: 'Lembah Reruntuhan', x: -115, z: 54 },
-    { region: 'Bukit Selatan', x: 32, z: 128 }
+    { region: 'Bukit Selatan', x: 32, z: 128 },
+    { region: 'Gurun Diablo', x: 760, z: 520 },
+    { region: 'Lembah Salju Utara', x: 705, z: -720 }
   ]);
 
   const AdventureModel = {
@@ -110,6 +112,7 @@
       cooldown: 42
     },
     nearestInteract: null,
+    dialogueNpc: null,
     journalOpen: false,
     campfireOpen: false,
 

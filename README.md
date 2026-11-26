@@ -50,7 +50,7 @@ kid-goku-game/
         ├── CombatController.js     # Kombo 4-Hit, Kamehameha 3D, Lock-On, Parry & destruksi
         ├── EnemyController.js      # AI & duel Rival Boss ("Praroro - Pemburu Bola Naga")
         ├── GuardianController.js   # AI & proyektil Red Ribbon Drone & Armored Enforcer
-        ├── NpcController.js        # Interaksi NPC Master Roshi & Master Karin
+        ├── NpcController.js        # 7 Karakter Side Story 3D (1★–7★) interaktif dengan Goku
         ├── StoryController.js      # Alur pembukaan, pilihan RPG, arsip & navigasi bab Side Story
         ├── AdventureController.js  # Quest mentor, masak api unggun, tangkap ikan, Time-Trial & event dunia
         ├── WorldController.js      # Pickup Bola Naga, Cincin Langit, pemanggilan Shenlong & Wish
@@ -74,7 +74,7 @@ kid-goku-game/
 | **B** | Tangkis / Perfect Parry |
 | **K** | **💥 Jurus KAMEHAMEHA!** (Teriakan suara Goku + Sinar Ki Pemusnah) |
 | **Tab** | Lock-On Target Musuh |
-| **T** | Bicara dengan NPC (Master Roshi / Master Karin) |
+| **T** | Interaksi & Dialog dengan 7 Karakter Side Story (1★–7★), Api Unggun & Ikan |
 | **G** | Sapaan `"Ossu! Ora Goku!"` |
 | **R** | Pindai Radar Naga (deteksi jarak & lokasi Bola Naga terdekat) |
 | **M** / **H** / **F3** | Bisu Suara · Panduan Kontrol · Overlay FPS/Telemetry |
