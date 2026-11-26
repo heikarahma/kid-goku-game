@@ -164,29 +164,37 @@
         );
         this.camera.lookAt(this.cameraLook);
       } else if (gameState.shenron.active) {
-        // Grand Low-Angle Cinematic Showcase framing Towering Shenlong cleanly above Wish Modal
+        // Silky-smooth low-to-high cinematic tilt tracking Shenlong's emergence above Wish Modal
         const sPos = worldView.shenronGroup.position;
         const dirToShenron = new THREE.Vector3().subVectors(sPos, player.pos).normalize();
         const isPortrait = this.camera.aspect < 0.85;
-        const sideOffset = new THREE.Vector3(-dirToShenron.z, 0, dirToShenron.x).multiplyScalar(isPortrait ? 4.5 : 6.5);
+        const u = Math.min(1, (gameState.shenron.timer || 0) / 3.2);
+        const riseEase = u * u * (3 - 2 * u);
+        const depPull = gameState.shenron.departing ? Math.min(1, (gameState.shenron.departTimer || 0) / 1.35) : 0;
+
+        const sideOffset = new THREE.Vector3(-dirToShenron.z, 0, dirToShenron.x).multiplyScalar(
+          (isPortrait ? 4.5 : 6.5) * (0.4 + 0.6 * riseEase)
+        );
+        const backDist = (isPortrait ? -7 : -5) - riseEase * 3.2 - depPull * 4;
         const desiredCam = new THREE.Vector3()
           .copy(player.pos)
-          .addScaledVector(dirToShenron, isPortrait ? -10 : -8)
+          .addScaledVector(dirToShenron, backDist)
           .add(sideOffset);
         desiredCam.y = Math.max(
-          worldView.getGroundHeight(desiredCam.x, desiredCam.z) + 4.5,
-          sPos.y + (isPortrait ? 13 : 16)
+          worldView.getGroundHeight(desiredCam.x, desiredCam.z) + 4.0,
+          sPos.y + 6.5 + riseEase * (isPortrait ? 6.5 : 9.5)
         );
 
-        this.camera.position.lerp(desiredCam, M.dampFactor(3.8, dt));
+        const camSpeed = 2.4 + riseEase * 1.8;
+        this.camera.position.lerp(desiredCam, M.dampFactor(camSpeed, dt));
         this.camera.position.x += shakeX;
         this.camera.position.y += shakeY;
         this.cameraDesiredLook.set(
-          THREE.MathUtils.lerp(player.pos.x, sPos.x, 0.88),
-          sPos.y + (isPortrait ? 20 : 21),
-          THREE.MathUtils.lerp(player.pos.z, sPos.z, 0.88)
+          THREE.MathUtils.lerp(player.pos.x, sPos.x, 0.72 + 0.16 * riseEase),
+          sPos.y + 6.5 + riseEase * (isPortrait ? 13.5 : 14.5) + depPull * 12,
+          THREE.MathUtils.lerp(player.pos.z, sPos.z, 0.72 + 0.16 * riseEase)
         );
-        this.cameraLook.lerp(this.cameraDesiredLook, M.dampFactor(4.5, dt));
+        this.cameraLook.lerp(this.cameraDesiredLook, M.dampFactor(camSpeed + 0.6, dt));
         this.camera.lookAt(this.cameraLook);
       } else {
         // Third-Person Open World Orbit Camera with Terrain Anti-Clip

@@ -27,7 +27,10 @@
       wishesLeft: 3,
       grantedWishes: [],
       scatterOnExit: false,
-      roarTimer: 0
+      roarTimer: 0,
+      roarPlayed: false,
+      departing: false,
+      departTimer: 0
     },
 
     camera: {

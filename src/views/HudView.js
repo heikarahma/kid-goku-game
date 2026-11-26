@@ -175,8 +175,8 @@
         const fillEl = document.getElementById('boss-hp-fill');
         if (nameEl) {
           nameEl.innerText = enemyHud.stolenBallId
-            ? `🔥 PRABOWO MENCURI BOLA ${enemyHud.stolenBallId}★!`
-            : `⚔️ PRABOWO · PEMBURU BOLA NAGA`;
+            ? `🔥 PRARORO MENCURI BOLA ${enemyHud.stolenBallId}★!`
+            : `⚔️ PRARORO · PEMBURU BOLA NAGA`;
         }
         if (tagEl) tagEl.innerText = `${enemyHud.hp}/${enemyHud.maxHp} · ${enemyHud.dist} m`;
         if (fillEl) fillEl.style.width = `${Math.max(0, (enemyHud.hp / enemyHud.maxHp) * 100)}%`;

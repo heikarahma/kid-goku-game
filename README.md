@@ -46,7 +46,7 @@ kid-goku-game/
         ├── InputController.js      # Binding keyboard, mouse, sentuh mobile & tombol UI
         ├── PlayerController.js     # Fisika jalan/renang/Awan Kinton, lompat, Nyoi-bo & Ki Dash
         ├── CombatController.js     # Kombo 4-Hit, Kamehameha 3D, Lock-On, Parry & destruksi
-        ├── EnemyController.js      # AI & duel Rival Boss ("Prabowo - Pemburu Bola Naga")
+        ├── EnemyController.js      # AI & duel Rival Boss ("Praroro - Pemburu Bola Naga")
         ├── GuardianController.js   # AI & proyektil Red Ribbon Drone & Armored Enforcer
         ├── NpcController.js        # Interaksi NPC Master Roshi & Master Karin
         ├── StoryController.js      # Alur pembukaan, arsip & navigasi bab Side Story

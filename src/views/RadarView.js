@@ -2,7 +2,7 @@
    2D DRAGON RADAR VIEW (src/views/RadarView.js)
    - Renders the real-time Capsule Corp Dragon Radar canvas:
      rotating sweep wedge, Goku facing arrow, pulsing Dragon Ball blips,
-     Prabowo rival diamond marker, and live distance readout
+     Praroro rival diamond marker, and live distance readout
    ===================================================================== */
 (function (global) {
   'use strict';
@@ -125,7 +125,7 @@
         rCtx.stroke();
       });
 
-      // Plot Prabowo Rival Marker on Dragon Radar (crimson diamond)
+      // Plot Praroro Rival Marker on Dragon Radar (crimson diamond)
       if (enemyController.group && enemyController.group.visible && enemyController.state !== 'COOLDOWN') {
         const edx = enemyController.pos.x - player.pos.x;
         const edz = enemyController.pos.z - player.pos.z;

@@ -32,7 +32,7 @@
         const d = player.pos.distanceTo(enemyCtrl.pos);
         if (d < bestDist) {
           bestDist = d;
-          best = { kind: 'rival', pos: enemyCtrl.pos, name: 'Prabowo' };
+          best = { kind: 'rival', pos: enemyCtrl.pos, name: 'Praroro' };
         }
       }
       const gTarget = guardianCtrl.getNearestTarget(player.pos, bestDist);
@@ -148,7 +148,7 @@
             player.vel.z += pushDir.z * 7;
             audio.playCombatHit(false, true);
             vfx.spawnShockwaveRing(new THREE.Vector3(player.pos.x, player.pos.y + 2.1, player.pos.z), 0x00e5ff, 6.0, 0.32, 0);
-            hud.showToast('🛡️ Serangan Prabowo ditangkis! Bola Nagamu tetap aman!');
+            hud.showToast('🛡️ Serangan Praroro ditangkis! Bola Nagamu tetap aman!');
             return null;
           }
 
@@ -174,9 +174,9 @@
             }
             hud.syncDragonBallSlot(stolenId, false, true, worldView);
             audio.playEnemySteal();
-            hud.showToast(`😱 PRABOWO MEREBUT BOLA ${stolenId}★! Kejar & lawan dengan [J] / [E] / [K]!`);
+            hud.showToast(`😱 PRARORO MEREBUT BOLA ${stolenId}★! Kejar & lawan dengan [J] / [E] / [K]!`);
           } else {
-            hud.showToast('💥 Terkena serangan Prabowo! Lawan balik [J] atau Tangkis [B]!');
+            hud.showToast('💥 Terkena serangan Praroro! Lawan balik [J] atau Tangkis [B]!');
           }
 
           if (player.hp <= 0) {
@@ -223,7 +223,7 @@
 
         onDefeated: () => {
           global.Game.Views.AudioView.playEnemyDefeat();
-          global.Game.Views.HudView.showToast('🏆 PRABOWO KALAH & KABUR PUSING! Bola Nagamu aman!');
+          global.Game.Views.HudView.showToast('🏆 PRARORO KALAH & KABUR PUSING! Bola Nagamu aman!');
         }
       };
 

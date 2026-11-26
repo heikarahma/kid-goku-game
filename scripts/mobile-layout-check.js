@@ -175,11 +175,12 @@ assert(!kameEl.classList.contains('is-dim'), 'kame button should light up when K
 G.Views.HudView.updateNpcPrompt({ name: 'Kakek Gohan' }, true, false);
 assert(getEl('npc-prompt').innerText.includes('Tap'), 'mobile NPC prompt should say Tap instead of [T]');
 
-// 6. Test Shenlong 3-wish lifecycle: 3 -> 2 (dup blocked) -> 1 -> 0 (departs)
+// 6. Test Shenlong 3-wish lifecycle + dramatic BGM retention + smooth departure
 vm.runInContext(fs.readFileSync('src/controllers/WorldController.js', 'utf8'), sandbox, { filename: 'src/controllers/WorldController.js' });
+const wishAudioCalls = [];
 G.Models.SaveModel = { recordWish() {} };
 G.Views.AudioView.playShenronSummon = () => {};
-G.Views.AudioView.playWishGranted = () => {};
+G.Views.AudioView.playWishGranted = (isFinal) => { wishAudioCalls.push(!!isFinal); };
 G.Views.AudioView.setBgmMode = () => {};
 G.Views.VfxView = { spawnParticle() {}, spawnShockwaveRing() {} };
 G.Views.WorldView = {
@@ -187,7 +188,8 @@ G.Views.WorldView = {
   getTerrainHeight: () => 14,
   shenronGroup: { position: { set() {} }, lookAt() {}, visible: false },
   dragonBalls: [],
-  scatterDragonBallsAgain() {}
+  scatterDragonBallsAgain() {},
+  updateWorld() {}
 };
 G.Controllers.PlayerController.toggleNimbus = () => { G.Models.PlayerModel.isNimbus = true; };
 G.Controllers.EnemyController = { reset() {} };
@@ -196,6 +198,13 @@ wc.summonShenron();
 assert.strictEqual(G.Models.GameStateModel.shenron.active, true);
 assert.strictEqual(G.Models.GameStateModel.shenron.wishesLeft, 3);
 assert(sandbox.document.body.classList.contains('shenron-summon'));
+// Smooth emergence triggers synced roar at 1.85s and modal at 3.55s
+wc.updateShenron(1.9);
+assert.strictEqual(G.Models.GameStateModel.shenron.roarPlayed, true);
+assert(G.Models.GameStateModel.shenron.roarTimer > 0);
+wc.updateShenron(1.7);
+assert.strictEqual(G.Models.GameStateModel.shenron.modalShown, true);
+
 wc.grantWish('aura');
 assert.strictEqual(G.Models.GameStateModel.shenron.wishesLeft, 2);
 assert.strictEqual(G.Models.GameStateModel.wishSuperAura, true);
@@ -206,8 +215,14 @@ assert.strictEqual(G.Models.GameStateModel.shenron.wishesLeft, 1);
 assert.strictEqual(G.Models.GameStateModel.wishUltraKame, true);
 wc.grantWish('senzu');
 assert.strictEqual(G.Models.GameStateModel.shenron.wishesLeft, 0);
-assert.strictEqual(G.Models.GameStateModel.shenron.active, false);
+assert.strictEqual(G.Models.GameStateModel.shenron.departing, true, '3rd wish must trigger smooth departure');
 assert.strictEqual(G.Models.PlayerModel.maxHp, 200);
+assert.deepStrictEqual(wishAudioCalls, [false, false, true], 'Shenlong dramatic BGM must stay active until final wish');
+// Complete smooth 1.35s skyward departure
+wc.updateShenron(1.4);
+assert.strictEqual(G.Models.GameStateModel.shenron.active, false);
+assert.strictEqual(G.Models.GameStateModel.shenron.departing, false);
+assert.strictEqual(G.Views.WorldView.shenronGroup.visible, false);
 assert(!sandbox.document.body.classList.contains('shenron-summon'));
 
 console.log('MOBILE ONE-HAND LAYOUT, JOYSTICK & SHENLONG 3-WISH SELF-CHECK PASSED!');

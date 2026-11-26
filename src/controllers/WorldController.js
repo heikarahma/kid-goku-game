@@ -153,8 +153,11 @@
       state.shenron.wishesLeft = 3;
       state.shenron.grantedWishes = [];
       state.shenron.scatterOnExit = false;
-      state.shenron.roarTimer = 1.2;
-      state.cameraShake = 0.45;
+      state.shenron.roarTimer = 0;
+      state.shenron.roarPlayed = false;
+      state.shenron.departing = false;
+      state.shenron.departTimer = 0;
+      state.cameraShake = 0.28;
 
       hud.setShenronSummonActive(true);
       audio.playShenronSummon();
@@ -166,6 +169,8 @@
 
       worldView.shenronGroup.position.set(sx, sy, sz);
       worldView.shenronGroup.lookAt(player.pos.x, sy, player.pos.z);
+      // Pre-apply t=0 emergence frame so Shenlong never pops in at full scale for 1 frame
+      worldView.updateWorld(0, state.animTime, state.shenron);
       worldView.shenronGroup.visible = true;
 
       hud.showToast('⚡ LANGIT MENGGELAP... KELUARLAH DEWA NAGA SHENLONG! (3 Permintaan)');
@@ -174,11 +179,46 @@
     updateShenron(dt) {
       const state = global.Game.Models.GameStateModel;
       if (!state.shenron.active) return;
-      state.shenron.timer += dt;
+
       if (state.shenron.roarTimer > 0) {
         state.shenron.roarTimer = Math.max(0, state.shenron.roarTimer - dt);
       }
-      if (state.shenron.timer > 3.2 && !state.shenron.modalShown) {
+
+      // Smooth departure ascent after all 3 wishes are granted
+      if (state.shenron.departing) {
+        state.shenron.departTimer += dt;
+        if (state.shenron.departTimer >= 1.35) {
+          const player = global.Game.Models.PlayerModel;
+          const worldView = global.Game.Views.WorldView;
+          const audio = global.Game.Views.AudioView;
+          const hud = global.Game.Views.HudView;
+          const playerCtrl = global.Game.Controllers.PlayerController;
+
+          state.shenron.active = false;
+          state.shenron.departing = false;
+          worldView.shenronGroup.visible = false;
+          hud.setShenronSummonActive(false);
+          hud.showScatterButton();
+
+          if (state.shenron.scatterOnExit) {
+            this.scatterBallsAgain(true);
+          }
+          if (!player.isNimbus) playerCtrl.toggleNimbus();
+          else audio.setBgmMode('nimbus');
+        }
+        return;
+      }
+
+      state.shenron.timer += dt;
+
+      // Sync jaw roar + tremor with dramatic emergence roar at t = 1.85s
+      if (!state.shenron.roarPlayed && state.shenron.timer >= 1.85) {
+        state.shenron.roarPlayed = true;
+        state.shenron.roarTimer = 1.45;
+        state.cameraShake = Math.max(state.cameraShake, 0.24);
+      }
+
+      if (state.shenron.timer >= 3.55 && !state.shenron.modalShown) {
         state.shenron.modalShown = true;
         global.Game.Views.HudView.showShenronModal(state.shenron.wishesLeft, state.shenron.grantedWishes);
       }
@@ -188,21 +228,21 @@
       const state = global.Game.Models.GameStateModel;
       const player = global.Game.Models.PlayerModel;
       const saveModel = global.Game.Models.SaveModel;
-      const worldView = global.Game.Views.WorldView;
       const audio = global.Game.Views.AudioView;
       const vfx = global.Game.Views.VfxView;
       const hud = global.Game.Views.HudView;
-      const playerCtrl = global.Game.Controllers.PlayerController;
 
-      if (!state.shenron.active || state.shenron.wishesLeft <= 0) return;
+      if (!state.shenron.active || state.shenron.departing || state.shenron.wishesLeft <= 0) return;
       if (state.shenron.grantedWishes.includes(wishType)) return;
 
-      audio.playWishGranted();
       saveModel.recordWish();
       state.shenron.grantedWishes.push(wishType);
       state.shenron.wishesLeft = Math.max(0, state.shenron.wishesLeft - 1);
-      state.shenron.roarTimer = 1.0;
-      state.cameraShake = Math.max(state.cameraShake, 0.25);
+      const isFinalWish = state.shenron.wishesLeft === 0;
+
+      audio.playWishGranted(isFinalWish);
+      state.shenron.roarTimer = 1.05;
+      state.cameraShake = Math.max(state.cameraShake, isFinalWish ? 0.30 : 0.20);
 
       let wishLabel = '';
       if (wishType === 'aura') {
@@ -238,26 +278,17 @@
       }
 
       const grantedNum = 3 - state.shenron.wishesLeft;
-      if (state.shenron.wishesLeft > 0) {
+      if (!isFinalWish) {
         hud.updateShenronModal(state.shenron.wishesLeft, state.shenron.grantedWishes);
         hud.showToast(`✨ Permintaan ${grantedNum}/3 Dikabulkan! ${wishLabel}`);
         return;
       }
 
-      // All 3 wishes granted: Shenlong departs gracefully
+      // All 3 wishes granted: trigger graceful 1.35s golden skyward departure
       hud.hideShenronModal();
-      hud.setShenronSummonActive(false);
-      state.shenron.active = false;
-      worldView.shenronGroup.visible = false;
-      hud.showScatterButton();
-
-      if (state.shenron.scatterOnExit) {
-        this.scatterBallsAgain(true);
-      }
+      state.shenron.departing = true;
+      state.shenron.departTimer = 0;
       hud.showToast(`🐉 3/3 PERMINTAAN DIKABULKAN! ${wishLabel} Shenlong kembali ke langit!`);
-
-      if (!player.isNimbus) playerCtrl.toggleNimbus();
-      else audio.setBgmMode('nimbus');
     },
 
     scatterBallsAgain(silent = false) {

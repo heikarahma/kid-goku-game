@@ -551,7 +551,7 @@ window.Sound = (() => {
 
     _scheduleBgm() {
       if (!this.ctx || this.bgmMode === 'none') return;
-      const tempo = this.bgmMode === 'nimbus' ? 136 : (this.bgmMode === 'shenron' ? 76 : 104);
+      const tempo = this.bgmMode === 'nimbus' ? 136 : (this.bgmMode === 'shenron' ? 84 : 104);
       const stepDur = (60 / tempo) / 2; // eighth notes
 
       while (this.nextNoteTime < this.ctx.currentTime + 0.25) {
@@ -602,14 +602,47 @@ window.Sound = (() => {
         if (lead[step]) this._playBgmBrass(lead[step], t, stepDur * 1.65, 0.095);
         if (bass[step]) this._playBgmPluck(bass[step], t, stepDur * 1.1, 0.14);
       } else if (m === 'shenron') {
-        // Dark awe-inspiring Shenron ritual pulse (D Harmonic Minor / Phrygian)
-        const padNotes = [146.83, 0, 0, 0, 0, 0, 0, 0, 155.56, 0, 0, 0, 0, 0, 0, 0, 130.81, 0, 0, 0, 0, 0, 0, 0, 110, 0, 0, 0, 0, 0, 0, 0];
-        if (padNotes[step]) {
-          this._playBgmBrass(padNotes[step], t, stepDur * 7.5, 0.15);
-          this._playBgmBrass(padNotes[step] * 1.5, t, stepDur * 7.5, 0.08);
+        // Dramatic Epic Dragon God Orchestral Score (D Harmonic Minor / Phrygian)
+        // 1. Imperial low brass + choir progression: Dm -> Eb -> Gm/Bb -> A7(b9)
+        const chords = {
+          0:  [73.42, 146.83, 220.00, 349.23],   // Dm
+          8:  [77.78, 155.56, 233.08, 392.00],   // Eb maj7
+          16: [98.00, 146.83, 233.08, 293.66],   // Gm
+          24: [55.00, 110.00, 164.81, 277.18]    // A7 tension -> resolves back to Dm
+        };
+        if (chords[step]) {
+          const [sub, root, fifth, top] = chords[step];
+          this._playBgmBrass(sub, t, stepDur * 7.6, 0.16);
+          this._playBgmBrass(root, t, stepDur * 7.6, 0.13);
+          this._playBgmBrass(fifth, t, stepDur * 7.2, 0.09);
+          this._playBgmChoir(top, t, stepDur * 7.8, 0.10);
+          this._playBgmChoir(top * 1.5, t, stepDur * 7.5, 0.055);
         }
-        if (step % 4 === 0) {
-          this._playBgmTaiko(t, 0.22);
+
+        // 2. Solemn heroic Shenlong brass/flute lead melody
+        const lead = [
+          587.33, 0, 0, 698.46, 659.25, 0, 554.37, 0,
+          587.33, 0, 466.16, 0, 440.00, 0, 0, 0,
+          587.33, 0, 698.46, 783.99, 698.46, 0, 659.25, 587.33,
+          554.37, 0, 0, 440.00, 554.37, 0, 659.25, 0
+        ];
+        if (lead[step]) {
+          this._playBgmBrass(lead[step], t, stepDur * 2.1, 0.085);
+          this._playBgmChoir(lead[step], t, stepDur * 2.6, 0.065);
+        }
+
+        // 3. Driving cinematic string/harp ostinato pulse
+        const ost = [293.66, 349.23, 440.00, 349.23, 311.13, 392.00, 466.16, 392.00];
+        if (step % 2 === 0) {
+          const idx = (step < 16 ? 0 : 4) + ((step / 2) % 4);
+          this._playBgmPluck(ost[idx], t, stepDur * 1.4, 0.085);
+        }
+
+        // 4. Thunderous war-taiko & crescendo timpani fills
+        const taikoHits = new Set([0, 6, 8, 14, 16, 22, 24, 28, 30, 31]);
+        if (taikoHits.has(step)) {
+          const accent = (step % 8 === 0) ? 0.30 : (step >= 28 ? 0.24 : 0.18);
+          this._playBgmTaiko(t, accent);
         }
       }
     },
@@ -703,18 +736,58 @@ window.Sound = (() => {
       osc2.stop(t + dur + 0.04);
     },
 
+    _playBgmChoir(freq, t, dur, vol) {
+      const osc1 = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const filter = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+      osc1.type = 'triangle';
+      osc2.type = 'sawtooth';
+      osc1.frequency.setValueAtTime(freq, t);
+      osc2.frequency.setValueAtTime(freq * 1.004, t);
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(680, t);
+      filter.frequency.linearRampToValueAtTime(980, t + dur * 0.45);
+      filter.frequency.linearRampToValueAtTime(620, t + dur);
+      filter.Q.value = 1.6;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(vol, t + Math.min(0.45, dur * 0.28));
+      gain.gain.setValueAtTime(vol * 0.85, t + dur * 0.72);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.bgmBus);
+      if (this.reverbSend) {
+        const w = this.ctx.createGain();
+        w.gain.value = 0.55;
+        gain.connect(w);
+        w.connect(this.reverbSend);
+      }
+      osc1.start(t);
+      osc2.start(t);
+      osc1.stop(t + dur + 0.05);
+      osc2.stop(t + dur + 0.05);
+    },
+
     _playBgmTaiko(t, vol) {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(105, t);
-      osc.frequency.exponentialRampToValueAtTime(42, t + 0.25);
+      osc.frequency.setValueAtTime(118, t);
+      osc.frequency.exponentialRampToValueAtTime(38, t + 0.28);
       gain.gain.setValueAtTime(vol, t);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
       osc.connect(gain);
       gain.connect(this.bgmBus);
+      if (this.reverbSend) {
+        const w = this.ctx.createGain();
+        w.gain.value = 0.28;
+        gain.connect(w);
+        w.connect(this.reverbSend);
+      }
       osc.start(t);
-      osc.stop(t + 0.35);
+      osc.stop(t + 0.38);
     },
 
     /* =================================================================
@@ -1245,73 +1318,99 @@ window.Sound = (() => {
       this.init();
       if (!this.ctx) return;
       this.setBgmMode('shenron');
+      // Delay looping theme until the cinematic summoning overture resolves (~2.6s)
+      this.nextNoteTime = this.ctx.currentTime + 2.55;
 
-      // 1. Stormy Thunderclap & Dark Sky Impact
-      this._tone(95, 28, 2.2, 0.55, 'sine', 0, 0.6);
-      this._noise(2.4, 0.45, 680, 95, 'lowpass', 0, 0.6, 0.75);
-      this._noise(0.35, 0.35, 3200, 900, 'bandpass', 0.05, 1.2, 0.65);
+      // 1. Sky-Splitting Thunderclap & Sub-Bass Shockwave (0.0s)
+      this._tone(102, 26, 2.4, 0.58, 'sine', 0, 0.65);
+      this._noise(2.6, 0.48, 720, 88, 'lowpass', 0, 0.65, 0.78);
+      this._noise(0.38, 0.38, 3400, 880, 'bandpass', 0.04, 1.3, 0.70);
 
-      // 2. Towering Golden Pillar Rise
-      this._tone(110, 660, 1.8, 0.22, 'sawtooth', 0.4, 0.7);
-      this._tone(165, 990, 1.8, 0.14, 'triangle', 0.4, 0.75);
+      // 2. 7 Awakening Dragon Ball Crystal Chimes + Accelerating Timpani Roll (0.2s -> 1.6s)
+      const orbChimes = [587.33, 659.25, 698.46, 880.00, 932.33, 1108.73, 1174.66];
+      orbChimes.forEach((f, i) => {
+        const d = 0.22 + i * 0.14;
+        this._tone(f, f * 1.003, 0.72, 0.14, 'triangle', d, 0.80);
+        this._tone(f * 2, f * 2, 0.50, 0.05, 'sine', d + 0.02, 0.85);
+      });
+      for (let r = 0; r < 8; r++) {
+        const rd = 0.35 + r * (0.17 - r * 0.009);
+        this._playBgmTaiko(this.ctx.currentTime + rd, 0.11 + r * 0.028);
+      }
 
-      // 3. Shenron's Deep Resonant Dragon Roar (at ~1.2s)
-      const tRoar = this.ctx.currentTime + 1.15;
+      // 3. Golden Summoning Pillar Rising Harmonic Swell (0.35s -> 2.1s)
+      this._tone(110, 587.33, 1.85, 0.22, 'sawtooth', 0.35, 0.75);
+      this._tone(165, 880.00, 1.85, 0.14, 'triangle', 0.35, 0.80);
+
+      // 4. Shenlong's Deep Earth-Shaking Dragon Roar (synced to head emergence at 1.65s!)
+      const tRoar = this.ctx.currentTime + 1.62;
+      this._tone(88, 34, 1.85, 0.36, 'sawtooth', 1.62, 0.65);
       this._createVocalUnit(
         tRoar,
-        1.75,
+        1.85,
         [
-          [0.00, 105],
-          [0.35, 138],
-          [0.95, 118],
-          [1.75, 68]
+          [0.00, 98],
+          [0.35, 134],
+          [1.00, 114],
+          [1.85, 62]
         ],
         [
-          [0.00, 310, 680, 1450],
-          [0.50, 420, 840, 1650],
-          [1.75, 260, 540, 1200]
+          [0.00, 290, 640, 1400],
+          [0.50, 410, 820, 1620],
+          [1.85, 240, 520, 1150]
         ],
         [
           [0.00, 0.01],
-          [0.18, 0.72],
-          [0.95, 0.62],
-          [1.75, 0.001]
+          [0.20, 0.76],
+          [1.05, 0.64],
+          [1.85, 0.001]
         ],
-        0.48,
-        4.5
+        0.52,
+        4.8
       );
 
-      // 4. Majestic Orchestral Dragon Brass Fanfare
+      // 5. Majestic 4-Chord Epic Orchestral Brass + Choir Arrival Fanfare
       const chords = [
-        [146.83, 220, 293.66, 349.23],     // Dm
-        [155.56, 233.08, 311.13, 392.00],  // Eb
-        [164.81, 246.94, 329.63, 440.00],  // E7sus
-        [146.83, 220, 293.66, 440, 587.33] // Grand D5 Brass Chord
+        [146.83, 220.00, 293.66, 349.23],        // Dm
+        [116.54, 233.08, 293.66, 349.23],        // Bb/D
+        [110.00, 220.00, 277.18, 329.63, 440.0], // A7
+        [73.42, 146.83, 220.00, 293.66, 440.00, 587.33] // Towering D5 Dragon Chord
       ];
       chords.forEach((chord, step) => {
-        const delay = 0.5 + step * 0.58;
+        const delay = 0.75 + step * 0.56;
         chord.forEach(freq => {
-          this._tone(freq, freq * 1.002, 0.95, 0.12, 'sawtooth', delay, 0.65);
-          this._tone(freq * 0.5, freq * 0.5, 0.95, 0.08, 'triangle', delay, 0.4);
+          this._tone(freq, freq * 1.003, 1.15, 0.11, 'sawtooth', delay, 0.70);
+          this._tone(freq * 0.5, freq * 0.5, 1.15, 0.08, 'triangle', delay, 0.50);
         });
       });
     },
 
-    playWishGranted() {
+    playWishGranted(isFinalWish = false) {
       this.init();
       if (!this.ctx) return;
-      this.setBgmMode('explore');
-      // Radiant Heavenly Chimes & Heroic Swell
+
+      // Radiant Heavenly Chimes & Golden Power Swell (keeps epic Shenlong BGM for wishes 1 & 2!)
       const notes = [293.66, 369.99, 440, 587.33, 739.99, 880, 1174.66, 1479.98];
       notes.forEach((f, idx) => {
-        this._tone(f, f, 1.35, 0.18, 'triangle', idx * 0.075, 0.8);
-        this._tone(f * 2, f * 2, 1.1, 0.07, 'sine', idx * 0.075 + 0.02, 0.9);
+        this._tone(f, f, isFinalWish ? 1.55 : 1.05, 0.17, 'triangle', idx * 0.065, 0.82);
+        this._tone(f * 2, f * 2, 1.0, 0.07, 'sine', idx * 0.065 + 0.02, 0.90);
       });
-      this._noise(1.1, 0.16, 1600, 4200, 'highpass', 0.1, 0.4, 0.75);
-      // Warm Triumphant Brass Resolution
-      [293.66, 440, 587.33, 739.99].forEach(f => {
-        this._tone(f, f, 1.8, 0.13, 'sawtooth', 0.45, 0.7);
+      this._noise(1.15, 0.18, 1600, 4200, 'highpass', 0.08, 0.45, 0.78);
+      this._playBgmTaiko(this.ctx.currentTime + 0.05, 0.28);
+
+      // Dramatic Dragon Approval Chord
+      const brassChord = isFinalWish
+        ? [146.83, 293.66, 369.99, 440.00, 587.33, 739.99] // Grand D Major Ascension
+        : [146.83, 220.00, 293.66, 440.00, 587.33];        // Resonant D5 Power Chord
+      brassChord.forEach(f => {
+        this._tone(f, f * 1.002, isFinalWish ? 2.1 : 1.25, 0.12, 'sawtooth', 0.35, 0.72);
       });
+
+      if (isFinalWish) {
+        // Ascending sky whoosh as Shenlong dissolves into golden light
+        this._noise(1.45, 0.26, 420, 2600, 'bandpass', 0.25, 0.85, 0.75);
+        this.setBgmMode('explore');
+      }
     }
   };
 

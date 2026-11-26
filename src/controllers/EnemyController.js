@@ -1,5 +1,5 @@
 /* =====================================================================
-   DRAGON BALL RIVAL & COMBAT SYSTEM ("Prabowo - Pemburu Bola Naga")
+   DRAGON BALL RIVAL & COMBAT SYSTEM ("Praroro - Pemburu Bola Naga")
    - Stylized articulated 3D martial-arts challenger (Khaki Safari + Peci + Glasses)
    - Patrols Mount Paozu, hunts & tries to steal Goku's collected Dragon Balls
    - Full melee duel AI (telegraphed strike, guard, escape when holding ball,
@@ -356,7 +356,7 @@ window.EnemySystem = {
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 24px Segoe UI, sans-serif';
     ctx.textAlign = 'center';
-    const title = this.stolenBallId ? `PRABOWO (★${this.stolenBallId})` : 'PRABOWO';
+    const title = this.stolenBallId ? `PRARORO (★${this.stolenBallId})` : 'PRARORO';
     ctx.fillText(title, w / 2, 42);
 
     // HP Bar inside Sprite
@@ -529,7 +529,7 @@ window.EnemySystem = {
         this.stolenBallId = null;
         this._relocateNearPlayer(player.pos, worldBuilder);
         this.state = player.collectedBallIds.length > 0 ? 'CHASE' : 'PATROL';
-        if (ctx.onToast) ctx.onToast('⚠️ PRABOWO BANGKIT LAGI! Hati-hati menjaga Bola Nagamu!');
+        if (ctx.onToast) ctx.onToast('⚠️ PRARORO BANGKIT LAGI! Hati-hati menjaga Bola Nagamu!');
         this._redrawOverheadLabel(true);
       }
       return;
@@ -547,7 +547,7 @@ window.EnemySystem = {
         if (!this.hasAnnouncedHunt && hasBalls) {
           this.hasAnnouncedHunt = true;
           if (ctx.onToast) {
-            ctx.onToast('⚠️ PRABOWO MENGINCAR BOLA NAGAMU! Serang dengan [J] / Klik atau [K] Kamehameha!');
+            ctx.onToast('⚠️ PRARORO MENGINCAR BOLA NAGAMU! Serang dengan [J] / Klik atau [K] Kamehameha!');
           }
         }
       }
@@ -556,7 +556,7 @@ window.EnemySystem = {
     // If chasing across vast open-world distance (e.g. player flew on Nimbus), catch up nearby
     if (this.state === 'CHASE' && hasBalls && distToPlayer > 145 && !player.isNimbus) {
       if (this._relocateNearPlayer(player.pos, worldBuilder) && ctx.onToast) {
-        ctx.onToast('⚠️ PRABOWO MENGEJAR DARI DEKAT! Jaga Bola Naga milikmu!');
+        ctx.onToast('⚠️ PRARORO MENGEJAR DARI DEKAT! Jaga Bola Naga milikmu!');
       }
     }
 

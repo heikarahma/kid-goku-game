@@ -2697,29 +2697,47 @@ window.WorldBuilder = {
       }
     }
 
-    // Shenron Sky Blend & Dragon Coiling Animation
+    // Shenron Sky Blend & Silky-Smooth Serpentine Emergence / Departure Animation
     if (this.skyMat) {
-      const targetStorm = shenronState.active ? 1.0 : 0.0;
-      this.skyMat.uniforms.stormBlend.value += (targetStorm - this.skyMat.uniforms.stormBlend.value) * Math.min(1, dt * 1.8);
+      const targetStorm = (shenronState.active && !shenronState.departing) ? 1.0 : 0.0;
+      this.skyMat.uniforms.stormBlend.value += (targetStorm - this.skyMat.uniforms.stormBlend.value) * Math.min(1, dt * 1.35);
       if (this.sunDisc) {
         this.sunDisc.material.opacity = 0.92 * (1 - this.skyMat.uniforms.stormBlend.value);
       }
     }
 
-    if (shenronState.active && this.shenronGroup.visible) {
-      const rise = Math.min(1, shenronState.timer / 2.2);
-      const easeRise = 1 - Math.pow(1 - rise, 3);
-      const wave = animTime * 2.2;
+    if (shenronState.active) {
+      const smooth = (a, b, x) => {
+        const u = Math.max(0, Math.min(1, (x - a) / (b - a)));
+        return u * u * (3 - 2 * u);
+      };
+      const t = shenronState.timer || 0;
+      const dep = shenronState.departing ? smooth(0, 1.35, shenronState.departTimer || 0) : 0;
+      const depFade = 1 - smooth(0.28, 1.0, dep);
+      const depLift = dep * dep * 34;
 
-      this.summonOrbGroup.rotation.y += dt * 2.4;
+      // Stage 1: 7 Dragon Balls spiral up & golden pillar shoots cleanly into the storm sky
+      const orbReveal = smooth(0.0, 1.05, t) * depFade;
+      const orbRadius = 11.2 - smooth(0.0, 1.2, t) * 2.8 + dep * 4.5;
+      this.summonOrbGroup.rotation.y += dt * (2.2 + (1 - smooth(0.6, 2.2, t)) * 2.4 + dep * 3.5);
       this.summonOrbs.forEach((orb, idx) => {
-        const pulse = 1 + Math.sin(animTime * 8 + idx) * 0.25;
+        const a = (idx / 7) * Math.PI * 2;
+        const pulse = (0.85 + Math.sin(animTime * 8 + idx) * 0.22) * Math.max(0.001, orbReveal);
+        orb.position.set(Math.cos(a) * orbRadius, 0.8 + smooth(0.0, 1.15, t) * 2.6 + Math.sin(animTime * 4 + idx) * 0.35 + dep * 5, Math.sin(a) * orbRadius);
         orb.scale.setScalar(pulse);
       });
 
-      this.shenronBeam.material.opacity = 0.22 + Math.sin(animTime * 7) * 0.08;
+      const beamGrow = smooth(0.12, 1.3, t);
+      const beamSettle = smooth(2.4, 3.6, t);
+      this.shenronBeam.scale.set(1 + dep * 0.45, Math.max(0.001, beamGrow), 1 + dep * 0.45);
+      this.shenronBeam.position.y = 95 * beamGrow;
+      const baseBeamOpacity = beamGrow * (0.28 - beamSettle * 0.16) + Math.sin(animTime * 6.5) * 0.03;
+      const depFlash = shenronState.departing ? Math.sin(dep * Math.PI) * 0.32 : 0;
+      this.shenronBeam.material.opacity = Math.max(0, (baseBeamOpacity * depFade) + depFlash);
 
-      // Heroic Reference-Style Coiled S-Curve Dragon Spine (connected seamlessly into Head!)
+      // Stage 2: Head-first serpentine emergence out of the golden light pillar (0.6s -> 3.3s)
+      const emerge = smooth(0.6, 3.3, t);
+      const wave = animTime * 2.0;
       const total = this.shenronSegments.length;
       if (!this._lookTarget) this._lookTarget = new THREE.Vector3();
       const _lookTarget = this._lookTarget;
@@ -2727,20 +2745,31 @@ window.WorldBuilder = {
       const roar = Math.min(1, shenronState.roarTimer || 0);
 
       const sampleSpine = (frac, out) => {
-        // Sinuous coiled S-arch facing forward (+Z) like classic Shenlong artwork
-        const h = (5.5 + frac * 31.0 + Math.sin(frac * Math.PI * 2.15) * 3.8) * easeRise;
-        const sway = Math.sin(wave * 0.75 - frac * 4.2) * 1.15;
-        const coilX = Math.sin(frac * Math.PI * 2.85 - 0.55) * (12.2 * (1 - frac * 0.68)) + sway;
-        const coilZ = Math.cos(frac * Math.PI * 2.85 - 0.55) * (8.5 * (1 - frac * 0.52)) + frac * 4.8;
-        out.set(coilX, h + Math.sin(wave * 1.15 + frac * 4.5) * 0.85, coilZ);
-        return out;
+        const segEmerge = smooth(0, 1, emerge * 1.48 - (1 - frac) * 0.48);
+        const targetH = 5.5 + frac * 31.0 + Math.sin(frac * Math.PI * 2.15) * 3.8;
+        const sway = Math.sin(wave * 0.72 - frac * 4.2) * 1.1 * segEmerge;
+        const coilSpread = segEmerge * (1 - dep * 0.45);
+        const coilX = Math.sin(frac * Math.PI * 2.85 - 0.55) * (12.2 * (1 - frac * 0.68)) * coilSpread + sway;
+        const coilZ = Math.cos(frac * Math.PI * 2.85 - 0.55) * (8.5 * (1 - frac * 0.52)) * coilSpread + frac * 4.8 * segEmerge;
+        const h = (2.5 + (targetH - 2.5) * segEmerge) + Math.sin(wave * 1.1 + frac * 4.5) * 0.8 * segEmerge + depLift;
+        out.set(coilX, h, coilZ);
+        return segEmerge;
       };
 
-      if (!this._spinePt) this._spinePt = new THREE.Vector3();
+      let chestReveal = 0;
+      let hipReveal = 0;
+      let headReveal = 0;
       for (let i = 0; i < total; i++) {
         const seg = this.shenronSegments[i];
         const frac = i / (total - 1);
-        sampleSpine(frac, seg.position);
+        const segReveal = sampleSpine(frac, seg.position);
+        const sc = Math.max(0.001, segReveal * depFade);
+        seg.scale.setScalar(sc);
+
+        if (i === Math.floor(total * 0.80)) chestReveal = segReveal;
+        if (i === Math.floor(total * 0.32)) hipReveal = segReveal;
+        if (i === total - 1) headReveal = segReveal;
+
         const nextFrac = Math.min(1, frac + 0.035);
         sampleSpine(nextFrac, _lookTarget);
         if (i === total - 1) {
@@ -2750,37 +2779,45 @@ window.WorldBuilder = {
         seg.lookAt(_lookTarget);
       }
 
-      // Connect Shenlong Head directly to upper neck segment & gaze down fiercely at Goku
+      // Connect Shenlong Head smoothly to neck & sweep downward into heroic gaze
       const neckPos = this.shenronSegments[total - 1].position;
-      this.shenronHead.position.set(neckPos.x, neckPos.y + 0.55, neckPos.z + 1.85);
-      this.shenronHead.rotation.x = 0.36 + breath * 0.05 - roar * 0.14;
-      this.shenronHead.rotation.y = Math.sin(wave * 0.45) * 0.12;
-      this.shenronHead.rotation.z = Math.sin(wave * 0.35) * 0.04;
+      const headScale = Math.max(0.001, headReveal * depFade);
+      this.shenronHead.scale.setScalar(headScale);
+      this.shenronHead.position.set(neckPos.x, neckPos.y + 0.55 * headScale, neckPos.z + 1.85 * headScale);
+      this.shenronHead.rotation.x = (-0.35 * (1 - headReveal)) + 0.36 * headReveal + breath * 0.05 - roar * 0.16 - dep * 0.45;
+      this.shenronHead.rotation.y = Math.sin(wave * 0.45) * 0.12 * headReveal;
+      this.shenronHead.rotation.z = Math.sin(wave * 0.35) * 0.04 * headReveal;
 
-      // Anchor forward-facing clawed arms & hind legs cleanly onto chest & lower coil
+      // Anchor forward-facing clawed arms & hind legs with staggered smooth unfurl
       if (this.shenronFrontArms) {
         const chestPos = this.shenronSegments[Math.floor(total * 0.80)].position;
-        this.shenronFrontArms.position.set(chestPos.x, chestPos.y - 0.8, chestPos.z + 1.1);
+        const armScale = Math.max(0.001, smooth(0.25, 1.0, chestReveal) * depFade);
+        this.shenronFrontArms.scale.setScalar(armScale);
+        this.shenronFrontArms.position.set(chestPos.x, chestPos.y - 0.8 * armScale, chestPos.z + 1.1 * armScale);
         this.shenronFrontArms.rotation.y = Math.sin(wave * 0.45) * 0.10;
       }
       if (this.shenronHindLegs) {
         const hipPos = this.shenronSegments[Math.floor(total * 0.32)].position;
-        this.shenronHindLegs.position.set(hipPos.x, hipPos.y - 0.6, hipPos.z + 0.8);
+        const legScale = Math.max(0.001, smooth(0.25, 1.0, hipReveal) * depFade);
+        this.shenronHindLegs.scale.setScalar(legScale);
+        this.shenronHindLegs.position.set(hipPos.x, hipPos.y - 0.6 * legScale, hipPos.z + 0.8 * legScale);
       }
 
       if (this.shenronJaw) {
-        this.shenronJaw.rotation.x = 0.34 + Math.max(0, breath) * 0.09 + roar * 0.34;
+        this.shenronJaw.rotation.x = 0.28 + Math.max(0, breath) * 0.08 + roar * 0.38;
       }
+      const whiskerUnfurl = Math.max(0.001, smooth(0.2, 1.0, headReveal));
       this.shenronWhiskers.forEach((w, idx) => {
-        w.rotation.z = Math.sin(animTime * 2.6 + idx * Math.PI) * 0.09;
-        w.rotation.x = Math.sin(animTime * 3.4 + idx) * 0.07;
+        w.scale.setScalar(whiskerUnfurl);
+        w.rotation.z = Math.sin(animTime * 2.5 + idx * Math.PI) * 0.09;
+        w.rotation.x = Math.sin(animTime * 3.2 + idx) * 0.07;
       });
       this.shenronLimbs.forEach((limb, idx) => {
-        limb.rotation.x = (limb.userData.baseRotX || 0) + Math.sin(animTime * 2.2 + idx * 1.4) * 0.08;
+        limb.rotation.x = (limb.userData.baseRotX || 0) + Math.sin(animTime * 2.1 + idx * 1.4) * 0.08;
       });
       if (this.shenronLight) {
         this.shenronLight.position.set(neckPos.x, neckPos.y + 2, neckPos.z + 15);
-        this.shenronLight.intensity = 1.8 + roar * 1.1 + Math.sin(animTime * 5) * 0.15;
+        this.shenronLight.intensity = (beamGrow * 0.6 + headReveal * 1.35 + roar * 1.15) * depFade;
       }
     }
   }
