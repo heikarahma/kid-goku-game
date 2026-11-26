@@ -4,7 +4,7 @@
   "description": "Game petualangan Open World 3D Dragon Ball di Gunung Paozu — naiki Awan Kinton, kumpulkan 7 Bola Naga, tembakkan Kamehameha 3D, dan panggil Dewa Naga Shenron!",
   "start_url": "./index.html",
   "display": "fullscreen",
-  "orientation": "landscape",
+  "orientation": "any",
   "background_color": "#090e1a",
   "theme_color": "#ffb703",
   "icons": [

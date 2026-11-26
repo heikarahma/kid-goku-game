@@ -13,6 +13,10 @@
     _touchCamId: null,
     _lastTouchX: 0,
     _lastTouchY: 0,
+    _joyPointerId: null,
+    _joyOriginX: 0,
+    _joyOriginY: 0,
+    _joyMaxRadius: 38,
 
     init() {
       this._bindKeyboard();
@@ -22,7 +26,29 @@
       this._bindUiButtons();
       window.addEventListener('resize', () => {
         global.Game.Views.SceneView.handleResize();
+        global.Game.Controllers.GameController.syncAutoMobileLayout();
       });
+    },
+
+    computeJoystickState(dx, dy, maxRadius = 38) {
+      const dist = Math.hypot(dx, dy);
+      const clampedDist = Math.min(dist, maxRadius);
+      const ratio = maxRadius > 0 ? clampedDist / maxRadius : 0;
+      const knobX = dist > 0 ? (dx / dist) * clampedDist : 0;
+      const knobY = dist > 0 ? (dy / dist) * clampedDist : 0;
+      if (ratio < 0.12) {
+        return { x: 0, y: 0, active: false, sprint: false, knobX, knobY };
+      }
+      const normX = knobX / maxRadius;
+      const normY = -knobY / maxRadius; // screen-up (-dy) maps to forward (+y)
+      return {
+        x: normX,
+        y: normY,
+        active: true,
+        sprint: ratio >= 0.82,
+        knobX,
+        knobY
+      };
     },
 
     _bindKeyboard() {
@@ -156,27 +182,66 @@
       const player = global.Game.Models.PlayerModel;
       const keys = state.keys;
 
-      const bindTouchHold = (id, keyName) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.addEventListener('pointerdown', e => {
+      // 360° Virtual Analog Thumbstick (push to outer ring >= 82% for auto Sprint/Turbo)
+      const joyEl = document.getElementById('touch-joystick');
+      const knobEl = document.getElementById('touch-stick-knob');
+      if (joyEl && knobEl) {
+        const updateStick = (clientX, clientY) => {
+          const out = this.computeJoystickState(
+            clientX - this._joyOriginX,
+            clientY - this._joyOriginY,
+            this._joyMaxRadius
+          );
+          state.joy.x = out.x;
+          state.joy.y = out.y;
+          state.joy.active = out.active;
+          state.joy.sprint = out.sprint;
+          knobEl.style.transform = `translate(${out.knobX}px, ${out.knobY}px)`;
+          joyEl.classList.toggle('sprinting', out.sprint);
+        };
+
+        const resetStick = () => {
+          this._joyPointerId = null;
+          state.joy.x = 0;
+          state.joy.y = 0;
+          state.joy.active = false;
+          state.joy.sprint = false;
+          knobEl.style.transform = 'translate(0px, 0px)';
+          joyEl.classList.remove('active', 'sprinting');
+        };
+
+        joyEl.addEventListener('pointerdown', e => {
           e.preventDefault();
           global.Game.Views.AudioView.init();
-          keys[keyName] = true;
+          if (this._joyPointerId !== null) return;
+          this._joyPointerId = e.pointerId;
+          const rect = joyEl.getBoundingClientRect ? joyEl.getBoundingClientRect() : { left: 0, top: 0, width: 112, height: 112 };
+          this._joyOriginX = rect.left + rect.width / 2;
+          this._joyOriginY = rect.top + rect.height / 2;
+          this._joyMaxRadius = Math.max(28, rect.width * 0.34);
+          joyEl.classList.add('active');
+          if (joyEl.setPointerCapture) {
+            try { joyEl.setPointerCapture(e.pointerId); } catch (_) {}
+          }
+          updateStick(e.clientX, e.clientY);
         });
-        ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => {
-          el.addEventListener(type, e => {
+
+        joyEl.addEventListener('pointermove', e => {
+          if (e.pointerId !== this._joyPointerId) return;
+          e.preventDefault();
+          updateStick(e.clientX, e.clientY);
+        });
+
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => {
+          joyEl.addEventListener(type, e => {
+            if (e.pointerId !== this._joyPointerId) return;
             e.preventDefault();
-            keys[keyName] = false;
+            resetStick();
           });
         });
-      };
+      }
 
-      bindTouchHold('touch-up', 'w');
-      bindTouchHold('touch-down', 's');
-      bindTouchHold('touch-left', 'a');
-      bindTouchHold('touch-right', 'd');
-
+      // Jump / Fly Up button (releases safely on cancel/leave so Nimbus never sticks climbing)
       const touchJump = document.getElementById('touch-jump');
       if (touchJump) {
         touchJump.addEventListener('pointerdown', e => {
@@ -185,9 +250,33 @@
           keys.space = true;
           player.jumpBuffer = 0.16;
         });
-        touchJump.addEventListener('pointerup', e => {
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => {
+          touchJump.addEventListener(type, e => {
+            e.preventDefault();
+            keys.space = false;
+          });
+        });
+      }
+
+      // Smart Context Hold Button: Guard/Parry on foot, Descend when riding Awan Kinton
+      const ctxBtn = document.getElementById('touch-context-btn');
+      if (ctxBtn) {
+        ctxBtn.addEventListener('pointerdown', e => {
           e.preventDefault();
-          keys.space = false;
+          global.Game.Views.AudioView.init();
+          if (player.isNimbus) {
+            keys.c = true;
+          } else {
+            if (!keys.b) player.perfectParryTimer = 0.28;
+            keys.b = true;
+          }
+        });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => {
+          ctxBtn.addEventListener(type, e => {
+            e.preventDefault();
+            keys.c = false;
+            keys.b = false;
+          });
         });
       }
     },
@@ -253,10 +342,12 @@
 
       onClick('start-btn', () => gameCtrl().startAdventure());
       onClick('scatter-btn', () => worldCtrl().scatterBallsAgain(false));
+      onClick('hand-mode-btn', () => gameCtrl().cycleMobileLayout());
       onClick('gfx-btn', () => gameCtrl().toggleGraphicsMode());
       onClick('mute-btn', () => gameCtrl().toggleMute());
       onClick('mute-help-btn', () => gameCtrl().toggleControlsLegend());
       onClick('radar-zoom-btn', () => worldCtrl().cycleRadarZoom());
+      onClick('radar-canvas', () => worldCtrl().triggerRadarPulse());
       onClick('npc-prompt', () => worldCtrl().triggerNpcTalk());
       onClick('story-body', () => storyCtrl().skipTypewriter());
       onClick('story-prev-btn', () => storyCtrl().stepChapter(-1));

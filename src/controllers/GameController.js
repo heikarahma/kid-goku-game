@@ -6,9 +6,13 @@
 (function (global) {
   'use strict';
 
+  const MOBILE_LAYOUT_KEY = 'kid_goku_mobile_layout_v1';
+  const MOBILE_LAYOUTS = ['one-right', 'one-left', 'two-hand'];
+
   const GameController = {
     _lastTime: 0,
     _regionUpdateTimer: 0,
+    _hasCustomMobileLayout: false,
 
     init() {
       const cfg = global.Game.Config;
@@ -45,6 +49,7 @@
       vfxView.init(sceneView.scene, playerView.nimbusWispTex);
       assetLoader.init();
       radarView.init();
+      this.initMobileLayout();
       inputCtrl.init();
 
       // 5. Load Kid Goku 69-Bone Rig & Launch Open-World Loop
@@ -93,6 +98,43 @@
 
     toggleControlsLegend() {
       global.Game.Views.HudView.toggleControlsLegend();
+    },
+
+    initMobileLayout() {
+      const state = global.Game.Models.GameStateModel;
+      let saved = null;
+      try { saved = localStorage.getItem(MOBILE_LAYOUT_KEY); } catch (_) {}
+      if (MOBILE_LAYOUTS.includes(saved)) {
+        this._hasCustomMobileLayout = true;
+        state.mobileLayout = saved;
+        global.Game.Views.HudView.applyMobileLayout(saved);
+      } else {
+        this.syncAutoMobileLayout();
+      }
+    },
+
+    syncAutoMobileLayout() {
+      if (this._hasCustomMobileLayout) return;
+      const state = global.Game.Models.GameStateModel;
+      const isPortrait = window.innerHeight >= window.innerWidth;
+      state.mobileLayout = isPortrait ? 'one-right' : 'two-hand';
+      global.Game.Views.HudView.applyMobileLayout(state.mobileLayout);
+    },
+
+    cycleMobileLayout() {
+      const state = global.Game.Models.GameStateModel;
+      const nextIdx = (MOBILE_LAYOUTS.indexOf(state.mobileLayout) + 1) % MOBILE_LAYOUTS.length;
+      const next = MOBILE_LAYOUTS[nextIdx];
+      this._hasCustomMobileLayout = true;
+      state.mobileLayout = next;
+      try { localStorage.setItem(MOBILE_LAYOUT_KEY, next); } catch (_) {}
+      global.Game.Views.HudView.applyMobileLayout(next);
+      const msgs = {
+        'one-right': '✋ Mode 1 Tangan (Kanan) — Geser joystick ke tepi untuk Sprint!',
+        'one-left': '🤚 Mode 1 Tangan (Kiri) — Geser joystick ke tepi untuk Sprint!',
+        'two-hand': '👐 Mode 2 Tangan — Joystick kiri, Aksi kanan!'
+      };
+      global.Game.Views.HudView.showToast(msgs[next]);
     },
 
     animate() {
@@ -209,11 +251,12 @@
       playerView.updateFrameVisuals(dt, animTime, animState, moveSpeedRatio, groundNorm, player, state, worldView);
 
       // 6. Anime Speedlines, Kamehameha Beam & Zero-GC VFX Pool
+      const sprintHeld = state.isSprintHeld();
       const wantSpeedlines = state.started && !state.shenron.active && (
         state.kamePhase === 'BLAST' ||
         player.dashTimer > 0 ||
-        (player.isNimbus && state.keys.shift && player.horizontalSpeed > 45) ||
-        (!player.isNimbus && state.keys.shift && player.horizontalSpeed > 28)
+        (player.isNimbus && sprintHeld && player.horizontalSpeed > 45) ||
+        (!player.isNimbus && sprintHeld && player.horizontalSpeed > 28)
       );
       hudView.updateSpeedlines(wantSpeedlines, state.kamePhase === 'BLAST');
 
@@ -224,7 +267,7 @@
       // 7. HUD Vitals, Boss Bar, Region Label & Dev Telemetry
       hudView.updatePerfOverlay(rawDt, sceneView.renderer, vfxView.activeCount);
       if (state.started) {
-        hudView.updateVitals(player, state.keys, worldView);
+        hudView.updateVitals(player, state.keys, worldView, sprintHeld);
         hudView.updateBossHud(enemyCtrl.getHudState(player.pos), state.shenron.active);
 
         this._regionUpdateTimer += dt;
@@ -235,7 +278,7 @@
       }
 
       // 8. Adaptive Audio, Pickups & Dragon Radar
-      audioView.update(player.horizontalSpeed, player.isNimbus, player.isNimbus && state.keys.shift, player.altitude);
+      audioView.update(player.horizontalSpeed, player.isNimbus, player.isNimbus && sprintHeld, player.altitude);
       if (state.started && !state.shenron.active) {
         worldCtrl.checkWorldPickups(dt);
       }

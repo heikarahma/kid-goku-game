@@ -46,6 +46,17 @@
       mouseDragging: false
     },
 
+    // Virtual 360° mobile thumbstick (x: -1..1 right, y: -1..1 forward)
+    joy: {
+      x: 0,
+      y: 0,
+      active: false,
+      sprint: false
+    },
+
+    // Mobile hand layout: 'one-right' | 'one-left' | 'two-hand'
+    mobileLayout: 'one-right',
+
     // Combat & action runtime state
     kamePhase: 'NONE', // 'NONE' | 'CHARGE' | 'BLAST'
     kameState: null,
@@ -53,6 +64,10 @@
     isGreetingPlaying: false,
     greetingStartTime: 0,
     animTime: 0,
+
+    isSprintHeld() {
+      return this.keys.shift || this.joy.sprint;
+    },
 
     getRadarRange() {
       return this.radarRanges[this.radarZoomIdx];
@@ -66,6 +81,10 @@
     resetKeys() {
       const k = this.keys;
       k.w = k.a = k.s = k.d = k.c = k.space = k.shift = k.alt = k.b = k.mouseDragging = false;
+      this.joy.x = 0;
+      this.joy.y = 0;
+      this.joy.active = false;
+      this.joy.sprint = false;
     }
   };
 

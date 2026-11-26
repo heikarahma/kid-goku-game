@@ -150,6 +150,10 @@
       if (keys.d) mx += 1;
       if (keys.w) mz += 1;
       if (keys.s) mz -= 1;
+      if (state.joy.active) {
+        mx += state.joy.x;
+        mz += state.joy.y;
+      }
 
       let dx, dz;
       if (mx !== 0 || mz !== 0) {
@@ -216,13 +220,18 @@
         if (keys.d) moveX += 1;
         if (keys.w) moveZ += 1;
         if (keys.s) moveZ -= 1;
+        if (state.joy.active) {
+          moveX += state.joy.x;
+          moveZ += state.joy.y;
+        }
       }
 
-      const inputLen = Math.hypot(moveX, moveZ);
-      if (inputLen > 0) {
-        moveX /= inputLen;
-        moveZ /= inputLen;
+      const rawLen = Math.hypot(moveX, moveZ);
+      if (rawLen > 1) {
+        moveX /= rawLen;
+        moveZ /= rawLen;
       }
+      const inputLen = Math.min(1, rawLen);
 
       const forwardX = -Math.sin(camYaw);
       const forwardZ = -Math.cos(camYaw);
@@ -264,9 +273,11 @@
       const wishSpeedMul = state.wishSuperAura ? 1.45 : 1.0;
       const nimbusWishMul = (state.wishInfiniteNimbus || state.wishSuperAura) ? 1.35 : 1.0;
 
+      const sprintHeld = state.isSprintHeld();
+
       if (state.started && !state.shenron.active) {
         if (player.isNimbus) {
-          const boostActive = keys.shift || player.nimbusBoostTimer > 0;
+          const boostActive = sprintHeld || player.nimbusBoostTimer > 0;
           const baseFly = boostActive ? cfg.nimbusBoostSpeed : cfg.nimbusFlySpeed;
           const speed = baseFly * nimbusWishMul;
 
@@ -311,7 +322,7 @@
           const swimSurfaceY = worldView.waterY - 1.82;
 
           const isWalk = keys.alt || player.walkToggle;
-          let targetMaxSpeed = (keys.shift ? cfg.sprintSpeed : (isWalk ? cfg.walkSpeed : cfg.runSpeed)) * wishSpeedMul;
+          let targetMaxSpeed = (sprintHeld ? cfg.sprintSpeed : (isWalk ? cfg.walkSpeed : cfg.runSpeed)) * wishSpeedMul;
           if (deepWater) targetMaxSpeed = cfg.swimSpeed * wishSpeedMul;
           else if (player.isWading) targetMaxSpeed *= 0.76;
           else if (player.isGrounded) {

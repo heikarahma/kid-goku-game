@@ -8,7 +8,6 @@ assets/models/goku.glb
 assets/models/goku_user.glb
 assets/models/goku_model_data.js
 assets/models/goku_user_data.js
-scripts/make_data.js
-scripts/make_user_data.js
+scripts/
 server.js
 libs/OBJLoader.js

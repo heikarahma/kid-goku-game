@@ -712,7 +712,7 @@
       const scaleMul = ks.scaleMul;
       ks.pulseBoost = M.damp(ks.pulseBoost, 0, 12, dt);
 
-      // Free 3D Kamehameha Aim Steering
+      // Free 3D Kamehameha Aim Steering (keyboard + mobile thumbstick)
       const yawSpeed = state.kamePhase === 'CHARGE' ? 2.5 : 1.75;
       const pitchSpeed = state.kamePhase === 'CHARGE' ? 1.6 : 1.25;
       let steered = false;
@@ -720,6 +720,16 @@
       if (keys.d) { ks.aimYaw -= yawSpeed * dt; steered = true; }
       if (keys.w) { ks.aimPitch = THREE.MathUtils.clamp(ks.aimPitch + pitchSpeed * dt, -0.68, 0.88); steered = true; }
       if (keys.s) { ks.aimPitch = THREE.MathUtils.clamp(ks.aimPitch - pitchSpeed * dt, -0.68, 0.88); steered = true; }
+      if (state.joy.active) {
+        if (Math.abs(state.joy.x) > 0.15) {
+          ks.aimYaw -= state.joy.x * yawSpeed * dt;
+          steered = true;
+        }
+        if (Math.abs(state.joy.y) > 0.15) {
+          ks.aimPitch = THREE.MathUtils.clamp(ks.aimPitch + state.joy.y * pitchSpeed * dt, -0.68, 0.88);
+          steered = true;
+        }
+      }
       if (steered && !keys.mouseDragging) {
         state.camera.yaw = M.lerpAngle(state.camera.yaw, ks.aimYaw + Math.PI, M.dampFactor(5.5, dt));
       }

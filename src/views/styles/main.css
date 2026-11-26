@@ -12,7 +12,9 @@
 body, html {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   background: #1a5bb8;
   font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
@@ -21,6 +23,7 @@ body, html {
   height: 100%;
   display: block;
   cursor: grab;
+  touch-action: none;
 }
 #game-canvas:active {
   cursor: grabbing;
@@ -413,6 +416,7 @@ body, html {
 }
 #scatter-btn { display: none; }
 #scatter-btn.visible { display: inline-block; }
+#hand-mode-btn { display: none; }
 
 /* Dragon Radar — Sleek Modern Bezel */
 #radar-container {
@@ -954,53 +958,380 @@ body.story-cinema .cinema-bar { height: 28px; }
 #mobile-controls {
   display: none;
   position: fixed;
-  bottom: 18px;
-  left: 16px;
-  right: 16px;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
   z-index: 40;
   pointer-events: none;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: flex-end;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
 }
-.touch-pad {
-  display: grid;
-  grid-template-columns: repeat(3, 46px);
-  grid-template-rows: repeat(2, 46px);
-  gap: 6px;
+.touch-cluster {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+.touch-secondary-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   pointer-events: auto;
 }
-.touch-actions {
+.touch-primary-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+.touch-primary-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: auto;
+}
+.touch-primary-pair {
   display: flex;
   gap: 8px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  max-width: 190px;
-  pointer-events: auto;
 }
 .touch-btn {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: rgba(255, 209, 102, 0.9);
-  color: #1c1614;
+  background: rgba(15, 22, 36, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #ffffff;
   font-weight: 900;
-  font-size: 15px;
-  border: 2px solid #fff;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  font-size: 18px;
+  border: 1.5px solid rgba(255, 255, 255, 0.34);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42);
   display: flex;
   align-items: center;
   justify-content: center;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.1s ease, filter 0.1s ease;
 }
-.touch-btn.kame-touch { background: #0096ff; color: #fff; }
-.touch-btn.vault-touch { background: #e63946; color: #fff; }
+.touch-btn:active {
+  transform: scale(0.92);
+  filter: brightness(1.15);
+}
+.touch-btn.touch-sm {
+  width: 44px;
+  height: 44px;
+  font-size: 16px;
+}
+.touch-btn.melee-wide {
+  width: 104px;
+  height: 46px;
+  border-radius: 999px;
+  gap: 5px;
+  font-size: 17px;
+  border-color: rgba(255, 232, 232, 0.72);
+}
+.touch-btn.melee-wide span {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+}
+.touch-btn.kame-touch { background: linear-gradient(145deg, #00b4ff, #0066cc); color: #fff; border-color: #aef2ff; }
+.touch-btn.vault-touch { background: linear-gradient(145deg, #ef476f, #c1121f); color: #fff; border-color: #ffccd5; }
+.touch-btn.jump-touch { background: linear-gradient(145deg, #ffe066, #f4a216); color: #1c1614; border-color: #fff6cc; }
+.touch-btn.nimbus-touch { background: rgba(255, 209, 102, 0.88); color: #1c1614; border-color: #fff7d6; }
+.touch-btn.context-touch { background: rgba(67, 97, 238, 0.82); color: #fff; border-color: #b8c9ff; }
+.touch-btn.context-touch.is-descend { background: linear-gradient(145deg, #ffd166, #e88d14); color: #1c1614; border-color: #fff6cc; }
 
-@media (max-width: 820px) {
+/* Virtual 360° Analog Thumbstick */
+.touch-joystick {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, rgba(11, 15, 25, 0.56) 76%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42), inset 0 0 18px rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  touch-action: none;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.touch-joystick.active {
+  border-color: rgba(255, 209, 102, 0.72);
+}
+.touch-joystick.sprinting {
+  border-color: #ffd166;
+  box-shadow: 0 0 22px rgba(255, 195, 0, 0.55), inset 0 0 18px rgba(255, 209, 102, 0.35);
+}
+.touch-joystick-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+}
+.touch-joystick-knob {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fffbe6, #ffd166 65%, #e08e00 100%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  will-change: transform;
+}
+.touch-joystick-hint {
+  position: absolute;
+  top: 5px;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.9px;
+  color: rgba(255, 255, 255, 0.42);
+  pointer-events: none;
+}
+.touch-joystick.sprinting .touch-joystick-hint {
+  color: #ffe066;
+}
+
+/* Mobile & Touch Responsive Layout (Portrait One-Handed + Landscape Two-Handed) */
+@media (max-width: 900px), (hover: none) and (pointer: coarse) {
   #controls-dock { display: none; }
-  #radar-container { bottom: 132px; right: 12px; width: 122px; }
-  .radar-case { width: 118px; height: 118px; padding: 7px; }
   #mobile-controls { display: flex; }
-  #stats-card { min-width: 160px; padding: 9px 12px; }
-  .db-slot { width: 26px; height: 26px; font-size: 9px; }
+  #hand-mode-btn { display: inline-flex; align-items: center; }
+  #mute-help-btn { display: none; }
+
+  /* Compact non-overlapping Top HUD with notch safe-area support */
+  #hud-top {
+    top: max(8px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    gap: 6px;
+  }
+  .hud-card {
+    padding: 6px 8px;
+    border-radius: 12px;
+  }
+  #hud-top > .hud-card:first-child {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .title-banner {
+    gap: 4px;
+    font-size: 10px;
+  }
+  .title-banner > span:first-child {
+    display: none;
+  }
+  .region-pill {
+    font-size: 10px;
+    padding: 1px 7px;
+    max-width: 155px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wish-pill {
+    font-size: 9px;
+    padding: 1px 6px;
+  }
+  #db-collector {
+    gap: 3px;
+    margin-top: 5px;
+  }
+  .db-slot {
+    width: 20px;
+    height: 20px;
+    font-size: 8.5px;
+  }
+
+  #stats-card {
+    min-width: 148px;
+    max-width: 176px;
+    padding: 6px 8px;
+    flex-shrink: 0;
+  }
+  .telemetry-strip {
+    font-size: 9.5px;
+    margin-bottom: 4px;
+    gap: 4px;
+  }
+  .hp-bar-label, .ki-bar-label {
+    font-size: 9px;
+    margin-bottom: 2px;
+  }
+  .hp-track, .ki-track { height: 5px; }
+  .hp-track { margin-bottom: 4px; }
+  .ki-bar-wrap { margin: 4px 0 5px; }
+  .hud-icon-row {
+    gap: 4px;
+    margin-top: 5px;
+    flex-wrap: wrap;
+  }
+  .hud-mini-btn {
+    padding: 3px 7px;
+    font-size: 9.5px;
+    min-height: 26px;
+  }
+
+  /* Boss bar & Toast sit cleanly below Top HUD */
+  #boss-hud {
+    top: calc(92px + env(safe-area-inset-top));
+    min-width: 210px;
+    width: min(300px, calc(100vw - 24px));
+    padding: 6px 10px;
+  }
+  #toast-msg {
+    top: calc(116px + env(safe-area-inset-top));
+    transform: translate(-50%, 0) scale(0.92);
+    font-size: 13px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    max-width: 92vw;
+  }
+  #toast-msg.show {
+    transform: translate(-50%, 0) scale(1);
+  }
+  #combo-badge {
+    top: 42%;
+    right: max(12px, env(safe-area-inset-right));
+  }
+  #combo-badge .combo-num { font-size: 32px; }
+  #combo-badge .combo-label { font-size: 11px; }
+
+  /* Compact Dragon Radar (tapping screen triggers Pulse Scan!) */
+  #radar-container {
+    width: 82px;
+    gap: 4px;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: max(10px, env(safe-area-inset-left));
+    right: auto;
+  }
+  .radar-case {
+    width: 78px;
+    height: 78px;
+    padding: 5px;
+  }
+  .radar-button {
+    width: 22px;
+    height: 11px;
+    top: -7px;
+  }
+  #radar-readout {
+    font-size: 9.5px;
+    padding: 2px 7px;
+  }
+
+  /* One-Handed Right (default portrait): thumb deck bottom-right, radar bottom-left */
+  body.mobile-one-right #mobile-controls { justify-content: flex-end; }
+  body.mobile-one-right .touch-cluster { align-items: flex-end; }
+  body.mobile-one-right #radar-container {
+    left: max(10px, env(safe-area-inset-left));
+    right: auto;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    top: auto;
+  }
+  body.mobile-one-right #npc-prompt {
+    bottom: calc(188px + env(safe-area-inset-bottom));
+  }
+
+  /* One-Handed Left: mirrored thumb deck bottom-left, radar bottom-right */
+  body.mobile-one-left #mobile-controls { justify-content: flex-start; }
+  body.mobile-one-left .touch-cluster { align-items: flex-start; }
+  body.mobile-one-left .touch-primary-row { flex-direction: row-reverse; }
+  body.mobile-one-left #radar-container {
+    right: max(10px, env(safe-area-inset-right));
+    left: auto;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    top: auto;
+  }
+  body.mobile-one-left #npc-prompt {
+    bottom: calc(188px + env(safe-area-inset-bottom));
+  }
+
+  /* Two-Handed (auto in landscape): joystick bottom-left, actions bottom-right, radar top-left */
+  body.mobile-two-hand #mobile-controls { justify-content: space-between; }
+  body.mobile-two-hand .touch-cluster { width: 100%; align-items: flex-end; }
+  body.mobile-two-hand .touch-primary-row {
+    width: 100%;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+  }
+  body.mobile-two-hand #radar-container {
+    top: calc(92px + env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
+    right: auto;
+    bottom: auto;
+  }
+  body.mobile-two-hand #npc-prompt {
+    bottom: calc(134px + env(safe-area-inset-bottom));
+  }
+
+  /* Mobile-friendly Title Screen & Modals */
+  #title-overlay {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 20px 16px max(24px, env(safe-area-inset-bottom));
+    background: linear-gradient(0deg, rgba(10, 16, 30, 0.92) 0%, rgba(14, 22, 40, 0.56) 52%, rgba(10, 18, 32, 0.10) 100%);
+    overflow-y: auto;
+  }
+  .title-panel {
+    width: 100%;
+    max-width: 440px;
+  }
+  .title-kicker { font-size: 10.5px; padding: 4px 10px; margin-bottom: 8px; }
+  .hero-title {
+    font-size: clamp(32px, 10vw, 48px);
+    -webkit-text-stroke: 2px #1d1512;
+    text-shadow: 4px 5px 0 #1d1512, 0 0 22px rgba(255, 195, 0, 0.4);
+  }
+  .hero-subtitle { margin: 12px 0 16px; font-size: 13px; line-height: 1.45; }
+  #start-btn { width: 100%; padding: 14px 20px; font-size: 18px; }
+  .title-keys { display: none; }
+
+  #db-story-modal {
+    bottom: max(12px, env(safe-area-inset-bottom));
+    max-height: 82dvh;
+    overflow-y: auto;
+  }
+  .story-stage-wrap { height: 104px; }
+  .story-content { padding: 12px 14px 14px; }
+  .story-title { font-size: 15.5px; }
+  .story-body { font-size: 12.5px; min-height: 48px; }
+  .story-close-btn { width: 100%; }
+
+  #shenron-modal { padding: 14px 12px max(18px, env(safe-area-inset-bottom)); }
+  .shenron-box { max-height: 82dvh; overflow-y: auto; padding: 14px; }
+  .shenron-desc { font-size: 12.5px; margin-bottom: 12px; }
+  .wish-grid { grid-template-columns: 1fr; gap: 8px; }
+  .wish-btn { padding: 11px 12px; }
+}
+
+/* Extra narrow phones (320px–375px portrait) */
+@media (max-width: 375px) {
+  .touch-joystick { width: 100px; height: 100px; }
+  .touch-joystick-knob { width: 42px; height: 42px; }
+  .touch-btn { width: 44px; height: 44px; font-size: 16px; }
+  .touch-btn.melee-wide { width: 96px; height: 44px; }
+  .touch-primary-row { gap: 7px; }
+  #radar-container { width: 72px; }
+  .radar-case { width: 68px; height: 68px; padding: 4px; }
+  #stats-card { min-width: 138px; }
+}
+
+/* Short landscape phones */
+@media (max-height: 460px) and (hover: none) and (pointer: coarse) {
+  .touch-joystick { width: 96px; height: 96px; }
+  .touch-joystick-knob { width: 40px; height: 40px; }
+  .touch-btn.touch-sm { width: 40px; height: 40px; }
+  #radar-container { width: 70px; }
+  .radar-case { width: 66px; height: 66px; padding: 4px; }
 }
 
 /* Floating NPC Interaction Prompt */

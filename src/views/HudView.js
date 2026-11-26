@@ -10,6 +10,7 @@
   const HudView = {
     _toastTimer: null,
     _fpsSmooth: 60,
+    _lastNimbusContext: null,
 
     revealTitleScreen() {
       const loadScreen = document.getElementById('loading-screen');
@@ -52,6 +53,18 @@
       if (btn) btn.innerText = isLite ? '⚙️ Lite' : '⚙️ HD';
     },
 
+    applyMobileLayout(mode) {
+      if (document.body && document.body.classList) {
+        document.body.classList.remove('mobile-one-right', 'mobile-one-left', 'mobile-two-hand');
+        document.body.classList.add(`mobile-${mode}`);
+      }
+      const btn = document.getElementById('hand-mode-btn');
+      if (btn) {
+        const labels = { 'one-right': '✋ 1T', 'one-left': '🤚 1T', 'two-hand': '👐 2T' };
+        btn.innerText = labels[mode] || '✋ 1T';
+      }
+    },
+
     updateMuteButton(isMuted) {
       const btn = document.getElementById('mute-btn');
       if (btn) btn.innerText = isMuted ? '🔇' : '🔊';
@@ -85,7 +98,8 @@
       if (kiText) kiText.innerText = `${Math.round(ki)}%`;
     },
 
-    updateVitals(player, keys, worldView) {
+    updateVitals(player, keys, worldView, sprintHeld) {
+      const isSprint = sprintHeld !== undefined ? sprintHeld : keys.shift;
       const altEl = document.getElementById('alt-text');
       const spdEl = document.getElementById('spd-text');
       const hpFill = document.getElementById('hp-fill');
@@ -100,7 +114,7 @@
       const modeEl = document.getElementById('mode-text');
       if (modeEl) {
         if (player.isNimbus) {
-          modeEl.innerText = keys.shift ? 'KINTON TURBO' : 'AWAN KINTON';
+          modeEl.innerText = isSprint ? 'KINTON TURBO' : 'AWAN KINTON';
           modeEl.style.color = '#ffd166';
         } else if (player.isSwimming) {
           modeEl.innerText = 'BERENANG';
@@ -111,6 +125,20 @@
         } else {
           modeEl.innerText = 'DI DARAT';
           modeEl.style.color = '#a8e6cf';
+        }
+      }
+
+      // Sync mobile smart context button: Descend on Nimbus vs Guard/Parry on foot
+      if (this._lastNimbusContext !== player.isNimbus) {
+        this._lastNimbusContext = player.isNimbus;
+        const ctxBtn = document.getElementById('touch-context-btn');
+        if (ctxBtn) {
+          ctxBtn.innerText = player.isNimbus ? '⬇' : '🛡️';
+          ctxBtn.title = player.isNimbus ? 'Turun Awan Kinton' : 'Tangkis / Perfect Parry';
+          if (ctxBtn.setAttribute) {
+            ctxBtn.setAttribute('aria-label', player.isNimbus ? 'Terbang turun Awan Kinton' : 'Tangkis atau Parry');
+          }
+          ctxBtn.classList.toggle('is-descend', player.isNimbus);
         }
       }
     },

@@ -774,7 +774,7 @@
         setFingerCurl(0.1);
 
       } else if (stateName === 'NIMBUS') {
-        const isBoost = keys.shift && moveSpeedRatio > 0.1;
+        const isBoost = gameState.isSprintHeld() && moveSpeedRatio > 0.1;
         this.targetWrapperY = -0.28 + Math.sin(t * 3.8) * 0.10;
 
         const surfTwist = -0.45;
@@ -1307,7 +1307,8 @@
       const cfg = global.Game.Config;
       const M = global.Game.Utils.Math;
       const Vfx = global.Game.Views.VfxView;
-      const boostActive = keys.shift || player.nimbusBoostTimer > 0;
+      const state = global.Game.Models.GameStateModel;
+      const boostActive = (state ? state.isSprintHeld() : keys.shift) || player.nimbusBoostTimer > 0;
 
       this.nimbusGroup.position.copy(player.pos);
       this.nimbusGroup.position.y -= 0.48;
@@ -1462,12 +1463,13 @@
       }
 
       // Animated GLSL Flame/Ki Aura Visual Effect
-      const isAuraActive = gameState.wishSuperAura || (player.isNimbus && keys.shift) || kamePhase !== 'NONE' || player.dashTimer > 0;
+      const sprintHeld = gameState.isSprintHeld();
+      const isAuraActive = gameState.wishSuperAura || (player.isNimbus && sprintHeld) || kamePhase !== 'NONE' || player.dashTimer > 0;
       const targetAuraOpacity = kamePhase !== 'NONE'
         ? 0.62
         : (player.dashTimer > 0
           ? 0.55
-          : (gameState.wishSuperAura ? 0.58 : (player.isNimbus && keys.shift ? 0.36 : 0.0)));
+          : (gameState.wishSuperAura ? 0.58 : (player.isNimbus && sprintHeld ? 0.36 : 0.0)));
       this.auraMat.uniforms.uTime.value = animTime;
       this.auraMat.uniforms.uOpacity.value = M.damp(this.auraMat.uniforms.uOpacity.value, targetAuraOpacity, 10, dt);
       if (kamePhase !== 'NONE') {

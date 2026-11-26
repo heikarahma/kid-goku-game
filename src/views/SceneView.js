@@ -128,16 +128,19 @@
       const shakeX = (Math.random() - 0.5) * gameState.cameraShake;
       const shakeY = (Math.random() - 0.5) * gameState.cameraShake;
 
-      let targetFov = 60;
+      const sprintHeld = gameState.isSprintHeld();
+      // Wider vertical FOV on narrow portrait phones so Goku & horizon stay framed cleanly
+      const portraitFovBoost = this.camera.aspect < 0.85 ? 10 : 0;
+      let targetFov = 60 + portraitFovBoost;
       if (kamePhase === 'CHARGE') {
         const cp = kameState ? kameState.chargeProg : 0.5;
-        targetFov = 58 - 7 * cp;
+        targetFov = 58 + portraitFovBoost - 7 * cp;
       } else if (kamePhase === 'BLAST') {
-        targetFov = 72;
+        targetFov = 72 + portraitFovBoost;
       } else if (player.isNimbus && player.horizontalSpeed > 25) {
-        targetFov = keys.shift ? 74 : 67;
+        targetFov = (sprintHeld ? 74 : 67) + portraitFovBoost;
       } else if (player.horizontalSpeed > 28) {
-        targetFov = 65;
+        targetFov = 65 + portraitFovBoost;
       }
 
       const nextFov = M.damp(this.camera.fov, targetFov, 6, dt);
@@ -188,8 +191,13 @@
         // Third-Person Open World Orbit Camera with Terrain Anti-Clip
         cam.dist = M.damp(cam.dist, cam.targetDist, 9, dt);
 
-        if (!keys.mouseDragging && inputMove.inputLen > 0.1 && Math.abs(inputMove.moveX) > 0.4 && Math.abs(inputMove.moveZ) < 0.3) {
-          cam.yaw -= inputMove.moveX * dt * 0.45;
+        if (!keys.mouseDragging && inputMove.inputLen > 0.1) {
+          if (gameState.joy.active && Math.abs(inputMove.moveX) > 0.22) {
+            // Smooth one-handed camera follow when steering left/right on mobile thumbstick
+            cam.yaw -= inputMove.moveX * dt * 1.15;
+          } else if (Math.abs(inputMove.moveX) > 0.4 && Math.abs(inputMove.moveZ) < 0.3) {
+            cam.yaw -= inputMove.moveX * dt * 0.45;
+          }
         }
 
         const effectiveYaw = kamePhase !== 'NONE' ? cam.yaw + 0.38 : cam.yaw;
