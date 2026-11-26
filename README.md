@@ -25,7 +25,8 @@ kid-goku-game/
     ├── config/
     │   └── GameConfig.js           # Konstanta fisika, gerakan, kabut & radar
     ├── utils/
-    │   └── MathUtils.js            # Helper damping, sudut, & Catmull-Rom spline
+    │   ├── MathUtils.js            # Helper damping, sudut, & Catmull-Rom spline
+    │   └── TerrainPhysics.js       # Evaluasi tinggi terrain, permukaan & kolisi 3D
     ├── models/                     # [M] State, Data, Persistence & Lore
     │   ├── GameStateModel.js       # State sesi game, Ki, Wish, Kamera, Input, Lock-On
     │   ├── PlayerModel.js          # State entitas Goku (posisi, HP, combo, bola naga)

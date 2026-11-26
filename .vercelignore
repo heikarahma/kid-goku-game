@@ -1,3 +1,5 @@
-# Exclude local dev scripts & server from production static web deploy
+# Exclude local dev scripts, server & duplicate raw audio (embedded *_sfx_data.js are loaded instead)
 scripts/
 server.js
+assets/audio/Kamehameha Sound Effects.mp3
+assets/audio/Ossu Ora Goku.wav

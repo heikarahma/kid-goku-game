@@ -76,6 +76,11 @@
       return this.keys.shift || this.joy.sprint;
     },
 
+    isCutsceneActive() {
+      const story = global.Game && global.Game.Models && global.Game.Models.StoryModel;
+      return !!(this.shenron.active || (story && story.activeBallId));
+    },
+
     getRadarRange() {
       return this.radarRanges[this.radarZoomIdx];
     },

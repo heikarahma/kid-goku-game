@@ -330,7 +330,8 @@
         u.group.rotation.y = u.rotY;
       }
 
-      // Update ranged laser projectiles
+      // Update ranged laser projectiles (pause while cutscenes are open)
+      if (!gameStarted || shenronActive) return;
       for (let i = this.projectiles.length - 1; i >= 0; i--) {
         const pr = this.projectiles[i];
         pr.life -= dt;

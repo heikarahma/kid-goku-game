@@ -18,6 +18,9 @@
       if (!data) return;
 
       storyModel.activeBallId = ballId;
+      if (global.Game.Models.GameStateModel) {
+        global.Game.Models.GameStateModel.resetKeys();
+      }
       const unlockedCount = Math.max(player.collectedCount || 0, this._getUnlockedIds().length) || 1;
       storyView.renderStory(ballId, data, unlockedCount, isNewPickup);
 

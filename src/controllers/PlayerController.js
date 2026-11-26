@@ -19,7 +19,7 @@
       const vfx = global.Game.Views.VfxView;
       const hud = global.Game.Views.HudView;
 
-      if (!state.started || state.shenron.active) return;
+      if (!state.started || state.isCutsceneActive()) return;
       audio.init();
       player.isNimbus = !player.isNimbus;
       state.keys.c = false;
@@ -85,7 +85,7 @@
       const enemyCtrl = global.Game.Controllers.EnemyController;
       const combatCtrl = global.Game.Controllers.CombatController;
 
-      if (!state.started || player.isNimbus || player.isVaulting || state.kamePhase !== 'NONE' || state.shenron.active) return;
+      if (!state.started || player.isNimbus || player.isVaulting || state.kamePhase !== 'NONE' || state.isCutsceneActive()) return;
       audio.playVault();
       player.isVaulting = true;
       player.isGrounded = false;
@@ -147,7 +147,7 @@
       const audio = global.Game.Views.AudioView;
       const vfx = global.Game.Views.VfxView;
 
-      if (!state.started || state.kamePhase !== 'NONE' || state.shenron.active) return;
+      if (!state.started || state.kamePhase !== 'NONE' || state.isCutsceneActive()) return;
       if (player.dashCooldown > 0) return;
       audio.init();
       audio.playVault();
@@ -222,7 +222,7 @@
       const camYaw = state.camera.yaw;
 
       let moveX = 0, moveZ = 0;
-      if (state.started && !state.shenron.active && state.kamePhase === 'NONE') {
+      if (state.started && !state.isCutsceneActive() && state.kamePhase === 'NONE') {
         if (keys.a) moveX -= 1;
         if (keys.d) moveX += 1;
         if (keys.w) moveZ += 1;
@@ -520,7 +520,8 @@
       );
 
       // Compute smoothed forward slope under Goku
-      const groundNorm = worldView.getTerrainNormal(player.pos.x, player.pos.z);
+      if (!this._tmpGroundNorm) this._tmpGroundNorm = new THREE.Vector3();
+      const groundNorm = worldView.getTerrainNormal(player.pos.x, player.pos.z, this._tmpGroundNorm);
       const gFwdX = Math.sin(player.rotY);
       const gFwdZ = Math.cos(player.rotY);
       player.terrainSlope = -(gFwdX * groundNorm.x + gFwdZ * groundNorm.z);

@@ -5,7 +5,9 @@
    - Majestic Adaptive Adventure BGM (Explore / Nimbus Flight / Shenron)
    - Grand Cinematic Sound Effects (Dragon Balls, Shenron Roar, Impacts)
    ===================================================================== */
-window.Sound = (() => {
+(function (global) {
+  'use strict';
+
   const S = {
     ctx: null,
     master: null,
@@ -30,7 +32,6 @@ window.Sound = (() => {
     customKameBlastSec: 1.44,
     customKameSyllablesMs: null,
     customKameClimaxMs: 0,
-    onCustomKameLoaded: null,
     _prefetchedKameBuf: null,
     _prefetchedKameLabel: '',
     _kamePrefetchPromise: null,
@@ -131,6 +132,12 @@ window.Sound = (() => {
         this.sfxBus = this.ctx.createGain();
         this.sfxBus.gain.value = 0.92;
         this.sfxBus.connect(this.master);
+
+        // Route ZzFX through the same AudioContext & mastered SFX bus
+        if (typeof ZZFX !== 'undefined') {
+          ZZFX.audioContext = this.ctx;
+          ZZFX.destination = this.sfxBus;
+        }
 
         this.bgmBus = this.ctx.createGain();
         this.bgmBus.gain.value = 0.34;
@@ -307,7 +314,7 @@ window.Sound = (() => {
       this.customKameBlastSec = cues.blastSec;
       this.customKameSyllablesMs = cues.syllablesMs;
       this.customKameClimaxMs = cues.climaxMs;
-      const info = {
+      return {
         duration: Math.max(0.5, cues.endSec - cues.startSec),
         rawDuration: decoded.duration,
         startSec: cues.startSec,
@@ -316,28 +323,13 @@ window.Sound = (() => {
         endSec: cues.endSec,
         name: label
       };
-      if (typeof this.onCustomKameLoaded === 'function') {
-        try { this.onCustomKameLoaded(info); } catch (e) {}
-      }
-      return info;
     },
 
     async _autoLoadCustomKame() {
       if (this._kameProbeDone) return;
       this._kameProbeDone = true;
 
-      // 1. User-picked explicit custom override (via Audio Kame button)
-      try {
-        const saved = localStorage.getItem('goku_kame_audio_custom_b64');
-        const savedName = localStorage.getItem('goku_kame_audio_custom_name') || 'Kamehameha Pilihanmu';
-        if (saved && saved.startsWith('data:')) {
-          const buf = this._b64ToArrayBuffer(saved);
-          await this.loadCustomKameFromArrayBuffer(buf, savedName);
-          return;
-        }
-      } catch (e) {}
-
-      // 2. Embedded bundle (already loaded via assets/audio/kamehameha_sfx_data.js; avoids duplicate HTTP fetch)
+      // 1. Embedded bundle (already loaded via assets/audio/kamehameha_sfx_data.js; avoids duplicate HTTP fetch)
       try {
         if (typeof window !== 'undefined' && window.PROJECT_KAME_AUDIO_B64) {
           const buf = this._b64ToArrayBuffer(window.PROJECT_KAME_AUDIO_B64);
@@ -1424,9 +1416,7 @@ window.Sound = (() => {
     if (!window.PROJECT_OSSU_AUDIO_B64) S.prefetchProjectOssu();
   }
 
-  return S;
-})();
-
-if (window.Game && window.Game.Views) {
-  window.Game.Views.AudioView = window.Sound;
-}
+  if (global.Game && global.Game.Views) {
+    global.Game.Views.AudioView = S;
+  }
+})(window);

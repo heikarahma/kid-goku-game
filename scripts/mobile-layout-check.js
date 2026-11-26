@@ -58,11 +58,17 @@ const sandbox = {
   localStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = String(v); } },
   addEventListener() {},
   THREE: {
-    Vector3: function(x = 0, y = 0, z = 0) {
+    Vector3: function V3(x = 0, y = 0, z = 0) {
       this.x = x; this.y = y; this.z = z;
       this.set = (a, b, c) => { this.x = a; this.y = b; this.z = c; return this; };
       this.copy = (v) => { this.x = v.x; this.y = v.y; this.z = v.z; return this; };
-      this.normalize = () => this;
+      this.clone = () => new V3(this.x, this.y, this.z);
+      this.add = (v) => { this.x += v.x; this.y += v.y; this.z += v.z; return this; };
+      this.applyAxisAngle = () => this;
+      this.addScaledVector = (v, s) => { this.x += v.x * s; this.y += v.y * s; this.z += v.z * s; return this; };
+      this.multiplyScalar = (s) => { this.x *= s; this.y *= s; this.z *= s; return this; };
+      this.lengthSq = () => this.x * this.x + this.y * this.y + this.z * this.z;
+      this.normalize = () => { const l = Math.hypot(this.x, this.y, this.z) || 1; this.x /= l; this.y /= l; this.z /= l; return this; };
       this.distanceTo = (v) => Math.hypot(this.x - v.x, this.y - v.y, this.z - v.z);
     },
     MathUtils: { clamp: (v, lo, hi) => Math.max(lo, Math.min(hi, v)), lerp: (a, b, t) => a + (b - a) * t }
@@ -297,6 +303,7 @@ G.Controllers.StoryController.openCollected(4);
 assert.strictEqual(renderedStoryBall, 4, 'saved unlocked story must open even before re-collecting ball');
 G.Controllers.StoryController.stepChapter(1);
 assert.strictEqual(renderedStoryBall, 7, 'stepChapter must navigate across saved unlocked stories');
+G.Controllers.StoryController.close();
 
 // CombatController: block protects balls; unblocked steal cancels pending Shenlong summon; recovery re-schedules
 vm.runInContext(fs.readFileSync('src/controllers/CombatController.js', 'utf8'), sandbox, { filename: 'src/controllers/CombatController.js' });
@@ -343,4 +350,156 @@ assert(wc._summonTimer !== null, 'recovering 7th ball must schedule Shenlong sum
 for (const fn of [...timers.values()]) fn();
 assert.strictEqual(G.Models.GameStateModel.shenron.active, true, 'scheduled Shenlong summon must activate at 7/7 balls');
 
-console.log('ALL LAYOUT, COMBAT, AUDIO, STORY, NPC & SHENLONG SELF-CHECKS PASSED!');
+// 8. Second-audit regression checks: Side Story pause, stolen-ball Radar, ZzFX shared context,
+//    Kamehameha dt timer, TerrainPhysics, EnemyController AI, Guardian parry & clean globals
+G.Models.GameStateModel.shenron.active = false;
+G.Models.GameStateModel.keys.w = true;
+G.Controllers.StoryController.show(4, false);
+assert.strictEqual(G.Models.GameStateModel.isCutsceneActive(), true, 'Side Story must mark cutscene active');
+assert.strictEqual(G.Models.GameStateModel.keys.w, false, 'opening Side Story must reset held movement keys');
+assert.strictEqual(G.Controllers.PlayerController.computeMovementInput().inputLen, 0, 'movement must pause during Side Story');
+G.Models.PlayerModel.isBlocking = false;
+G.Models.PlayerModel.invulnTimer = 0;
+assert.strictEqual(hooks.onHitPlayer({ x: 1, z: 0 }), null, 'Praroro must not hit or steal balls during Side Story');
+G.Controllers.StoryController.close();
+assert.strictEqual(G.Models.GameStateModel.isCutsceneActive(), false);
+
+// Stolen Dragon Ball is skipped by getNearestDragonBall() and RadarView shows Praroro chase readout
+G.Views.WorldView.dragonBalls = [
+  { id: 1, collected: true, stolenByEnemy: false, x: 0, z: 0, mesh: { position: new sandbox.THREE.Vector3(0, 14, 0) } },
+  { id: 7, collected: false, stolenByEnemy: true, x: 5, z: 5, mesh: { position: new sandbox.THREE.Vector3(5, 14, 5) } }
+];
+assert.strictEqual(wc.getNearestDragonBall(), null, 'stolen Dragon Ball must not be reported at its empty spawn');
+vm.runInContext(fs.readFileSync('src/views/RadarView.js', 'utf8'), sandbox, { filename: 'src/views/RadarView.js' });
+const mock2d = {
+  clearRect() {}, save() {}, restore() {}, beginPath() {}, arc() {}, fill() {}, stroke() {}, clip() {},
+  moveTo() {}, lineTo() {}, closePath() {}, translate() {}, rotate() {}, fillRect() {}, strokeRect() {},
+  createRadialGradient: () => ({ addColorStop() {} })
+};
+const radarCanvas = getEl('radar-canvas');
+radarCanvas.width = 120; radarCanvas.height = 120;
+radarCanvas.getContext = () => mock2d;
+G.Views.RadarView.init();
+G.Views.RadarView.draw(0.016, {
+  player: G.Models.PlayerModel,
+  gameState: G.Models.GameStateModel,
+  worldView: G.Views.WorldView,
+  enemyController: { stolenBallId: 7, group: { visible: true }, state: 'ESCAPE', pos: new sandbox.THREE.Vector3(40, 14, 40) },
+  nearestBall: wc.getNearestDragonBall()
+});
+assert(getEl('radar-readout').innerText.includes('PRARORO'), 'radar readout must prompt chasing Praroro instead of 7/7 LENGKAP');
+
+// ZzFX shares AudioView AudioContext & mastered sfxBus (no duplicate AudioContext)
+const makeNode = () => ({
+  gain: { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} },
+  threshold: { value: 0 }, knee: { value: 0 }, ratio: { value: 0 }, attack: { value: 0 }, release: { value: 0 },
+  delayTime: { value: 0 }, frequency: { value: 0, setTargetAtTime() {} }, Q: { value: 0 },
+  connect() { return this; }, start() {}, stop() {}
+});
+sandbox.AudioContext = function FakeAudioContext() {
+  this.sampleRate = 44100; this.currentTime = 0; this.state = 'running'; this.destination = {};
+  this.createDynamicsCompressor = makeNode;
+  this.createGain = makeNode;
+  this.createConvolver = makeNode;
+  this.createDelay = makeNode;
+  this.createBiquadFilter = makeNode;
+  this.createBufferSource = makeNode;
+  this.createBuffer = (ch, len) => ({ getChannelData: () => new Float32Array(len) });
+  this.resume = () => Promise.resolve();
+};
+sandbox.setInterval = () => 1;
+av.ctx = null; av.ambience = null; av.bgmTimer = null;
+av.init();
+assert.strictEqual(vm.runInContext('ZZFX.audioContext', sandbox), av.ctx, 'ZZFX must reuse AudioView AudioContext');
+assert.strictEqual(vm.runInContext('ZZFX.destination', sandbox), av.sfxBus, 'ZZFX must route through mastered sfxBus');
+av.ctx = null;
+
+// Kamehameha timer advances by dt (immune to wall-clock tab-switch jumps)
+const fakeMesh = () => ({ visible: false, position: new sandbox.THREE.Vector3(), rotation: { x: 0, y: 0, z: 0, order: 'XYZ' }, scale: { set() {}, setScalar() {} }, material: { opacity: 1, color: { setHex() {} } } });
+G.Views.PlayerView = {
+  kameGroup: fakeMesh(), kiSphere: fakeMesh(), kiBeamCore: fakeMesh(), kiBeamOuter: fakeMesh(),
+  kiHelix1: fakeMesh(), kiHelix2: fakeMesh(), kiCoreGlow: fakeMesh(), beamPulseRings: [],
+  kameLight: { intensity: 0 }, updateNimbusVisuals() {}, updateVaultPoleAndFlipVisuals() {}
+};
+G.Views.AudioView.playKamehameha = () => ({ chargeMs: 1400, blastMs: 1400 });
+G.Models.GameStateModel.ki = 100;
+G.Models.GameStateModel.kamePhase = 'NONE';
+G.Controllers.CombatController.fireKamehameha();
+sandbox.performance.now = () => 999999; // simulate 999s tab switch jump
+G.Controllers.CombatController.updateKamehameha(0.05, 1.0);
+assert.strictEqual(G.Models.GameStateModel.kamePhase, 'CHARGE', 'Kamehameha must use clamped dt, not wall-clock performance.now()');
+G.Controllers.CombatController.finishKamehameha();
+
+// TerrainPhysics + PlayerController.updatePhysics (floor clamp, boundary keep-in, solid cylinder collision)
+vm.runInContext(fs.readFileSync('src/utils/TerrainPhysics.js', 'utf8'), sandbox, { filename: 'src/utils/TerrainPhysics.js' });
+const TP = G.Utils.TerrainPhysics;
+const mockWorld = {
+  worldSize: 2800, playableRadius: 1020, waterY: 0.5, terrainSegs: 160, terrainGrid: null,
+  pillars: [], flatZones: [{ x: 0, z: 28, r: 34, blendR: 68, targetY: 14 }],
+  platforms: [{ shape: 'circle', x: -360, z: -260, r: 12, y: 195 }],
+  colliders: [{ shape: 'cylinder', x: 10, z: 0, r: 3, minY: 0, topY: 30 }],
+  trees: [], destructibles: []
+};
+assert(Math.abs(TP.getTerrainHeight(mockWorld, 0, 28) - 14) < 0.01, 'flatZone spawn height must be 14');
+assert.strictEqual(TP.getGroundHeight(mockWorld, -360, -260, 196), 195, 'Korin summit platform must support landing');
+const colPos = new sandbox.THREE.Vector3(11.5, 14, 0);
+const colVel = new sandbox.THREE.Vector3(-10, 0, 0);
+TP.resolveCollision(mockWorld, colPos, 1.05, 3.6, colVel);
+assert(colPos.x >= 14.04, 'solid cylinder collider must push actor outside radius + actorRadius');
+assert.strictEqual(colVel.x, 0, 'inward normal velocity must be cancelled on collision');
+
+// PlayerController.updatePhysics clamps Nimbus above ground and inside playableRadius
+G.Views.WorldView = Object.assign(mockWorld, {
+  getGroundHeight: (x, z, y) => TP.getGroundHeight(mockWorld, x, z, y),
+  getTerrainNormal: (x, z, t) => TP.getTerrainNormal(mockWorld, x, z, t),
+  resolveCollision: (p, r, h, v) => TP.resolveCollision(mockWorld, p, r, h, v)
+});
+G.Models.PlayerModel.isNimbus = true;
+G.Models.PlayerModel.pos.set(1500, 1, 0);
+G.Models.PlayerModel.vel.set(0, -30, 0);
+G.Controllers.PlayerController.updatePhysics(0.05, 1.0, { moveX: 0, moveZ: 0, inputLen: 0, dirX: 0, dirZ: 0 });
+assert(Math.hypot(G.Models.PlayerModel.pos.x, G.Models.PlayerModel.pos.z) <= 1020.01, 'player must stay inside playableRadius');
+assert(G.Models.PlayerModel.pos.y >= TP.getGroundHeight(mockWorld, G.Models.PlayerModel.pos.x, G.Models.PlayerModel.pos.z, G.Models.PlayerModel.pos.y) + 2.19, 'Nimbus must clamp above minFloor');
+
+// EnemyController AI: damage drops stolen ball at <= 45 HP and triggers KO_RETREAT at 0 HP
+vm.runInContext(fs.readFileSync('src/controllers/EnemyController.js', 'utf8'), sandbox, { filename: 'src/controllers/EnemyController.js' });
+const ec = G.Controllers.EnemyController;
+ec.group = { visible: true };
+ec.stolenBallMesh = { visible: true };
+ec.dizzyGroup = { visible: false };
+ec._redrawOverheadLabel = () => {};
+ec.pos = new sandbox.THREE.Vector3(20, 14, 20);
+ec.vel = new sandbox.THREE.Vector3();
+ec.hp = 60; ec.maxHp = 100; ec.state = 'ESCAPE'; ec.stolenBallId = 4;
+let recoveredId = null, defeated = false;
+ec.damage(20, { x: 1, z: 0 }, { isHeavy: false, isBeam: false, onBallRecovered: (id) => { recoveredId = id; }, onDefeated: () => { defeated = true; } });
+assert.strictEqual(recoveredId, 4, 'dropping Praroro to <= 45 HP must release stolen Dragon Ball');
+assert.strictEqual(ec.stolenBallId, null);
+ec.damage(50, { x: 1, z: 0 }, { isHeavy: true, isBeam: false, onDefeated: () => { defeated = true; } });
+assert.strictEqual(ec.state, 'KO_RETREAT');
+assert.strictEqual(defeated, true);
+
+// GuardianController: Perfect Parry reflects Drone projectile back at owner & pauses in cutscenes
+vm.runInContext(fs.readFileSync('src/controllers/GuardianController.js', 'utf8'), sandbox, { filename: 'src/controllers/GuardianController.js' });
+const grd = G.Controllers.GuardianController;
+const fakeOwner = { alive: true, pos: new sandbox.THREE.Vector3(20, 14, 0) };
+const proj = { mesh: { position: new sandbox.THREE.Vector3(0, 15.9, 0) }, vel: new sandbox.THREE.Vector3(-20, 0, 0), life: 2.0, owner: fakeOwner, reflected: false };
+grd.units = []; grd.projectiles = [proj]; grd.scene = { remove() {} };
+G.Models.PlayerModel.pos.set(0, 14, 0);
+G.Models.PlayerModel.perfectParryTimer = 0.2;
+let parried = false;
+// Must pause during cutscene
+grd.update(0.016, 1.0, { player: G.Models.PlayerModel, worldBuilder: mockWorld, gameStarted: true, shenronActive: true, onParrySuccess: () => { parried = true; } });
+assert.strictEqual(proj.reflected, false, 'projectiles must pause during cutscenes');
+// Active gameplay reflects projectile on Perfect Parry
+grd.update(0.016, 1.0, { player: G.Models.PlayerModel, worldBuilder: mockWorld, gameStarted: true, shenronActive: false, onParrySuccess: () => { parried = true; } });
+assert.strictEqual(proj.reflected, true, 'Perfect Parry must reflect Guardian laser');
+assert(proj.vel.x > 0, 'reflected laser velocity must reverse direction');
+assert.strictEqual(parried, true);
+
+// No legacy bare window globals leaked & zero Prabowo strings remain
+assert.strictEqual(sandbox.Sound, undefined, 'window.Sound legacy global must not leak');
+assert.strictEqual(sandbox.EnemySystem, undefined, 'window.EnemySystem legacy global must not leak');
+assert(!/prabowo/i.test(html), 'index.html must not contain Prabowo');
+
+console.log('ALL LAYOUT, COMBAT, AUDIO, STORY, NPC, PHYSICS, AI, PARRY & SHENLONG SELF-CHECKS PASSED!');

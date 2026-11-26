@@ -38,7 +38,7 @@
 
       for (let i = 0; i < worldView.dragonBalls.length; i++) {
         const b = worldView.dragonBalls[i];
-        if (b.collected) continue;
+        if (b.collected || b.stolenByEnemy) continue;
         const d = player.pos.distanceTo(b.mesh.position);
         if (d < bestDist) {
           bestDist = d;
@@ -64,8 +64,12 @@
       audio.playRadarPulseScan();
       vfx.spawnShockwaveRing(new THREE.Vector3(player.pos.x, player.pos.y + 1.2, player.pos.z), 0x48ff9b, 48, 0.95);
       const nearest = this.getNearestDragonBall();
+      const enemyCtrl = global.Game.Controllers.EnemyController;
       if (nearest) {
         hud.showToast(`📡 Bola ${nearest.ball.id}★ terdeteksi di ${nearest.ball.region} (${Math.round(nearest.dist)} m)`);
+      } else if (enemyCtrl && enemyCtrl.stolenBallId) {
+        const dist = Math.round(player.pos.distanceTo(enemyCtrl.pos));
+        hud.showToast(`🔥 Bola ${enemyCtrl.stolenBallId}★ dicuri PRARORO! (${dist} m · ikuti ikon berlian di radar!)`);
       } else {
         hud.showToast('✨ Semua 7 Bola Naga sudah terkumpul!');
       }

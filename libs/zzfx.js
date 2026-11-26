@@ -58,8 +58,9 @@ const ZZFX =
     // sample rate for audio
     sampleRate: 44100,
     
-    // lazily created shared audio context
+    // lazily created shared audio context & optional output destination node
     audioContext: null,
+    destination: null,
 
     _ensureContext: function()
     {
@@ -101,7 +102,7 @@ const ZZFX =
         // create and connect gain node
         const gainNode = this.audioContext.createGain();
         gainNode.gain.value = this.volume*volumeScale;
-        gainNode.connect(this.audioContext.destination);
+        gainNode.connect(this.destination || this.audioContext.destination);
         source.gainNode = gainNode; // expose so callers can adjust or fade
 
         // connect source to stereo panner and gain

@@ -172,6 +172,7 @@
       worldView.updateWorld(dt, animTime, state.shenron);
 
       // 2. Update Combat Timers, Melee & Rival / Guardian / NPC Systems
+      const cutsceneActive = state.isCutsceneActive();
       combatCtrl.updateCombatTimersAndMelee(dt, rawDt);
       const enemyHooks = combatCtrl.getEnemyCombatHooks();
 
@@ -179,7 +180,7 @@
         player,
         worldBuilder: worldView,
         gameStarted: state.started,
-        shenronActive: state.shenron.active,
+        shenronActive: cutsceneActive,
         onToast: enemyHooks.onToast,
         onHitPlayer: enemyHooks.onHitPlayer,
         onBallRecovered: enemyHooks.onBallRecovered,
@@ -194,7 +195,7 @@
         worldBuilder: worldView,
         camera: sceneView.camera,
         gameStarted: state.started,
-        shenronActive: state.shenron.active,
+        shenronActive: cutsceneActive,
         onImpact: (pos, heavy) => enemyHooks.onImpactFx(pos, heavy, false),
         onDefeat: (u) => {
           saveModel.recordEnemyDefeat();
@@ -211,7 +212,7 @@
           hudView.showToast('⚡ PERFECT PARRY! Serangan dipantulkan (+25 Ki)!');
         },
         onHitPlayer: (pushDir, dmg) => {
-          if (player.invulnTimer > 0 || player.isNimbus || state.kamePhase !== 'NONE' || state.shenron.active) return;
+          if (player.invulnTimer > 0 || player.isNimbus || state.kamePhase !== 'NONE' || cutsceneActive) return;
           if (player.isBlocking) {
             player.invulnTimer = 0.35;
             audioView.playCombatHit(false, true);
@@ -229,7 +230,7 @@
       });
 
       const nearNpc = npcCtrl.update(dt, animTime, player.pos);
-      hudView.updateNpcPrompt(nearNpc, state.started, state.shenron.active);
+      hudView.updateNpcPrompt(nearNpc, state.started, cutsceneActive);
 
       // 3. Target Lock-On, Shenron Timer & Environment Lighting
       combatCtrl.updateLockOn(dt, animTime);
@@ -250,7 +251,7 @@
 
       // 6. Anime Speedlines, Kamehameha Beam & Zero-GC VFX Pool
       const sprintHeld = state.isSprintHeld();
-      const wantSpeedlines = state.started && !state.shenron.active && (
+      const wantSpeedlines = state.started && !cutsceneActive && (
         state.kamePhase === 'BLAST' ||
         player.dashTimer > 0 ||
         (player.isNimbus && sprintHeld && player.horizontalSpeed > 45) ||
@@ -266,7 +267,7 @@
       hudView.updatePerfOverlay(rawDt, sceneView.renderer, vfxView.activeCount);
       if (state.started) {
         hudView.updateVitals(player, state.keys, worldView, sprintHeld);
-        hudView.updateBossHud(enemyCtrl.getHudState(player.pos), state.shenron.active);
+        hudView.updateBossHud(enemyCtrl.getHudState(player.pos), cutsceneActive);
 
         this._regionUpdateTimer += dt;
         if (this._regionUpdateTimer > 0.35) {
@@ -277,7 +278,7 @@
 
       // 8. Adaptive Audio, Pickups & Dragon Radar
       audioView.update(player.horizontalSpeed, player.isNimbus, player.isNimbus && sprintHeld, player.altitude);
-      if (state.started && !state.shenron.active) {
+      if (state.started && !cutsceneActive) {
         worldCtrl.checkWorldPickups(dt);
       }
       radarView.draw(dt, {

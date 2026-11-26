@@ -140,7 +140,7 @@
           const hud = global.Game.Views.HudView;
           const enemyCtrl = global.Game.Controllers.EnemyController;
 
-          if (player.invulnTimer > 0 || player.isNimbus || state.kamePhase !== 'NONE' || state.shenron.active) return null;
+          if (player.invulnTimer > 0 || player.isNimbus || state.kamePhase !== 'NONE' || state.isCutsceneActive()) return null;
           if (player.isBlocking) {
             player.invulnTimer = 0.45;
             player.hp = Math.max(10, player.hp - 4);
@@ -240,7 +240,7 @@
       const vfx = global.Game.Views.VfxView;
       const enemyCtrl = global.Game.Controllers.EnemyController;
 
-      if (!state.started || player.isNimbus || state.kamePhase !== 'NONE' || state.shenron.active) return;
+      if (!state.started || player.isNimbus || state.kamePhase !== 'NONE' || state.isCutsceneActive()) return;
       if (player.meleeTimer > 0.08) return;
       state.isGreetingPlaying = false;
 
@@ -709,7 +709,8 @@
       }
 
       const ks = state.kameState;
-      const elapsedMs = performance.now() - ks.startTime;
+      ks.elapsedMs = (ks.elapsedMs || 0) + dt * 1000;
+      const elapsedMs = ks.elapsedMs;
       const scaleMul = ks.scaleMul;
       ks.pulseBoost = M.damp(ks.pulseBoost, 0, 12, dt);
 
@@ -854,7 +855,7 @@
       const audio = global.Game.Views.AudioView;
       const hud = global.Game.Views.HudView;
 
-      if (!state.started || state.kamePhase !== 'NONE' || state.shenron.active) return;
+      if (!state.started || state.kamePhase !== 'NONE' || state.isCutsceneActive()) return;
 
       const isUltra = state.wishUltraKame || state.wishSuperAura;
       const kiCost = isUltra ? 0 : 35;
@@ -872,7 +873,7 @@
 
       const scaleMul = isUltra ? 2.2 : 1.0;
       state.kameState = {
-        startTime: performance.now(),
+        elapsedMs: 0,
         chargeMs: timings.chargeMs,
         blastMs: timings.blastMs,
         syllablesMs: timings.syllablesMs || null,

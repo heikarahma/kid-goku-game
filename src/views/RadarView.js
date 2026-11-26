@@ -38,7 +38,9 @@
           this.readoutEl.innerText = `🎯 ${nearestBall.ball.id}★ · ${Math.round(nearestBall.dist)} m`;
         }
       } else if (this.readoutEl) {
-        this.readoutEl.innerText = '🐉 7 / 7 LENGKAP!';
+        this.readoutEl.innerText = (enemyController && enemyController.stolenBallId)
+          ? `🔥 PRARORO ★${enemyController.stolenBallId}`
+          : '🐉 7 / 7 LENGKAP!';
       }
 
       const rCtx = this.ctx;

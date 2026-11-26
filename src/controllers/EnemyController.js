@@ -5,7 +5,10 @@
    - Full melee duel AI (telegraphed strike, guard, escape when holding ball,
      dizzy KO & retreat cooldown) + 3D nameplate & Dragon Radar integration
    ===================================================================== */
-window.EnemySystem = {
+(function (global) {
+  'use strict';
+
+  const EnemyController = {
   group: null,
   bodyRoot: null,
   torso: null,
@@ -726,7 +729,8 @@ window.EnemySystem = {
       const sq = Math.sin((this.hitSquashTimer / 0.28) * Math.PI);
       this.bodyRoot.scale.set(1 + sq * 0.16, 1 - sq * 0.14, 1 + sq * 0.16);
     } else {
-      this.bodyRoot.scale.lerp(new THREE.Vector3(1, 1, 1), blend);
+      if (!this._unitScale) this._unitScale = new THREE.Vector3(1, 1, 1);
+      this.bodyRoot.scale.lerp(this._unitScale, blend);
     }
 
     // Dynamic Rival Aura & Telegraph Fist Glow
@@ -822,6 +826,7 @@ window.EnemySystem = {
   }
 };
 
-if (window.Game && window.Game.Controllers) {
-  window.Game.Controllers.EnemyController = window.EnemySystem;
-}
+  if (global.Game && global.Game.Controllers) {
+    global.Game.Controllers.EnemyController = EnemyController;
+  }
+})(window);
