@@ -865,9 +865,9 @@
 
       state.kamePhase = 'CHARGE';
       const timings = audio.playKamehameha(isUltra) || { chargeMs: 1440, blastMs: 1450 };
-      hud.showToast(isUltra
-        ? '💥 SUPER KAMEHAMEHA!! Arahkan bebas dengan [WASD / Panah] atau [Drag Mouse]!'
-        : '💥 KAMEHAMEHA!! Arahkan bebas dengan [WASD / Panah] atau [Drag Mouse]!');
+      const isMobile = typeof window !== 'undefined' && window.innerWidth <= 900;
+      const aimHint = isMobile ? 'Geser layar untuk membidik bebas!' : 'Arahkan bebas dengan [WASD / Panah] atau [Drag Mouse]!';
+      hud.showToast(isUltra ? `💥 SUPER KAMEHAMEHA!! ${aimHint}` : `💥 KAMEHAMEHA!! ${aimHint}`);
 
       const scaleMul = isUltra ? 2.2 : 1.0;
       state.kameState = {

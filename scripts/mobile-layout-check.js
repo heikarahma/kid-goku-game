@@ -7,10 +7,10 @@ const html = fs.readFileSync('index.html', 'utf8');
 const css = fs.readFileSync('src/views/styles/main.css', 'utf8');
 
 // 1. Verify required mobile DOM hooks & CSS rules exist
-for (const id of ['touch-joystick', 'touch-stick-knob', 'touch-jump', 'touch-context-btn', 'touch-nimbus-btn', 'hand-mode-btn', 'radar-canvas']) {
+for (const id of ['touch-joystick', 'touch-stick-knob', 'touch-jump', 'touch-guard-btn', 'touch-descend-btn', 'touch-nimbus-btn', 'touch-kame-btn', 'hand-mode-btn', 'radar-canvas']) {
   assert(html.includes(`id="${id}"`), `Missing #${id} in index.html`);
 }
-for (const cls of ['mobile-one-right', 'mobile-one-left', 'mobile-two-hand', 'story-cinema #hud-root', 'viewport-fit=cover']) {
+for (const cls of ['mobile-one-right', 'mobile-one-left', 'mobile-two-hand', 'is-nimbus', 'story-cinema #hud-root', 'viewport-fit=cover']) {
   assert(css.includes(cls) || html.includes(cls), `Missing mobile rule/meta: ${cls}`);
 }
 
@@ -140,30 +140,74 @@ assert.strictEqual(G.Models.GameStateModel.keys.space, true);
 jumpEl.emit('pointercancel', {});
 assert.strictEqual(G.Models.GameStateModel.keys.space, false);
 
-// Context button: Guard/Parry on foot -> Descend on Nimbus, never sticks
-const ctxEl = getEl('touch-context-btn');
+// Ground Guard/Parry + Flight Descend hold buttons + adaptive body.is-nimbus state
+const guardEl = getEl('touch-guard-btn');
+const descendEl = getEl('touch-descend-btn');
 const nimbusEl = getEl('touch-nimbus-btn');
+const kameEl = getEl('touch-kame-btn');
+
 G.Models.PlayerModel.isNimbus = false;
-ctxEl.emit('pointerdown', {});
+guardEl.emit('pointerdown', {});
 assert.strictEqual(G.Models.GameStateModel.keys.b, true);
 assert(G.Models.PlayerModel.perfectParryTimer > 0);
-assert(ctxEl.classList.contains('pressed'));
-ctxEl.emit('pointerleave', {});
+assert(guardEl.classList.contains('pressed'));
+guardEl.emit('pointerleave', {});
 assert.strictEqual(G.Models.GameStateModel.keys.b, false);
-assert(!ctxEl.classList.contains('pressed'));
+assert(!guardEl.classList.contains('pressed'));
 
 G.Models.PlayerModel.isNimbus = true;
 G.Views.HudView.updateVitals(G.Models.PlayerModel, G.Models.GameStateModel.keys, { getSurfaceType: () => 'grass' }, false);
-assert(ctxEl.innerHTML.includes('⬇') && ctxEl.innerHTML.includes('Turun'), 'context btn should show Descend on Nimbus');
+assert(sandbox.document.body.classList.contains('is-nimbus'), 'body.is-nimbus must be active during flight');
 assert(jumpEl.innerHTML.includes('Naik'), 'jump btn should show Naik on Nimbus');
-assert(nimbusEl.classList.contains('is-active'), 'nimbus btn should highlight while riding');
-ctxEl.emit('pointerdown', {});
+assert(nimbusEl.classList.contains('is-active') && nimbusEl.innerHTML.includes('Lepas'), 'nimbus btn should highlight & say Lepas');
+descendEl.emit('pointerdown', {});
 assert.strictEqual(G.Models.GameStateModel.keys.c, true);
-ctxEl.emit('pointercancel', {});
+descendEl.emit('pointercancel', {});
 assert.strictEqual(G.Models.GameStateModel.keys.c, false);
+
+// Ki readiness indicator dims Kamehameha button below 35 Ki
+G.Views.HudView.updateKiBar(20);
+assert(kameEl.classList.contains('is-dim'), 'kame button should dim when Ki < 35');
+G.Views.HudView.updateKiBar(60);
+assert(!kameEl.classList.contains('is-dim'), 'kame button should light up when Ki >= 35');
 
 // Mobile NPC prompt uses tap wording instead of keyboard [T]
 G.Views.HudView.updateNpcPrompt({ name: 'Kakek Gohan' }, true, false);
 assert(getEl('npc-prompt').innerText.includes('Tap'), 'mobile NPC prompt should say Tap instead of [T]');
 
-console.log('MOBILE ONE-HAND LAYOUT & JOYSTICK SELF-CHECK PASSED!');
+// 6. Test Shenlong 3-wish lifecycle: 3 -> 2 (dup blocked) -> 1 -> 0 (departs)
+vm.runInContext(fs.readFileSync('src/controllers/WorldController.js', 'utf8'), sandbox, { filename: 'src/controllers/WorldController.js' });
+G.Models.SaveModel = { recordWish() {} };
+G.Views.AudioView.playShenronSummon = () => {};
+G.Views.AudioView.playWishGranted = () => {};
+G.Views.AudioView.setBgmMode = () => {};
+G.Views.VfxView = { spawnParticle() {}, spawnShockwaveRing() {} };
+G.Views.WorldView = {
+  waterY: 1.5,
+  getTerrainHeight: () => 14,
+  shenronGroup: { position: { set() {} }, lookAt() {}, visible: false },
+  dragonBalls: [],
+  scatterDragonBallsAgain() {}
+};
+G.Controllers.PlayerController.toggleNimbus = () => { G.Models.PlayerModel.isNimbus = true; };
+G.Controllers.EnemyController = { reset() {} };
+const wc = G.Controllers.WorldController;
+wc.summonShenron();
+assert.strictEqual(G.Models.GameStateModel.shenron.active, true);
+assert.strictEqual(G.Models.GameStateModel.shenron.wishesLeft, 3);
+assert(sandbox.document.body.classList.contains('shenron-summon'));
+wc.grantWish('aura');
+assert.strictEqual(G.Models.GameStateModel.shenron.wishesLeft, 2);
+assert.strictEqual(G.Models.GameStateModel.wishSuperAura, true);
+wc.grantWish('aura'); // duplicate wish must not consume another wish
+assert.strictEqual(G.Models.GameStateModel.shenron.wishesLeft, 2);
+wc.grantWish('kame');
+assert.strictEqual(G.Models.GameStateModel.shenron.wishesLeft, 1);
+assert.strictEqual(G.Models.GameStateModel.wishUltraKame, true);
+wc.grantWish('senzu');
+assert.strictEqual(G.Models.GameStateModel.shenron.wishesLeft, 0);
+assert.strictEqual(G.Models.GameStateModel.shenron.active, false);
+assert.strictEqual(G.Models.PlayerModel.maxHp, 200);
+assert(!sandbox.document.body.classList.contains('shenron-summon'));
+
+console.log('MOBILE ONE-HAND LAYOUT, JOYSTICK & SHENLONG 3-WISH SELF-CHECK PASSED!');

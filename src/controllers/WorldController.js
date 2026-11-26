@@ -150,8 +150,13 @@
       state.shenron.active = true;
       state.shenron.modalShown = false;
       state.shenron.timer = 0;
+      state.shenron.wishesLeft = 3;
+      state.shenron.grantedWishes = [];
+      state.shenron.scatterOnExit = false;
+      state.shenron.roarTimer = 1.2;
       state.cameraShake = 0.45;
 
+      hud.setShenronSummonActive(true);
       audio.playShenronSummon();
 
       const forward = new THREE.Vector3(Math.sin(player.rotY), 0, Math.cos(player.rotY)).normalize();
@@ -163,16 +168,19 @@
       worldView.shenronGroup.lookAt(player.pos.x, sy, player.pos.z);
       worldView.shenronGroup.visible = true;
 
-      hud.showToast('⚡ LANGIT MENGGELAP... KELUARLAH DEWA NAGA SHENRON!');
+      hud.showToast('⚡ LANGIT MENGGELAP... KELUARLAH DEWA NAGA SHENLONG! (3 Permintaan)');
     },
 
     updateShenron(dt) {
       const state = global.Game.Models.GameStateModel;
       if (!state.shenron.active) return;
       state.shenron.timer += dt;
-      if (state.shenron.timer > 3.6 && !state.shenron.modalShown) {
+      if (state.shenron.roarTimer > 0) {
+        state.shenron.roarTimer = Math.max(0, state.shenron.roarTimer - dt);
+      }
+      if (state.shenron.timer > 3.2 && !state.shenron.modalShown) {
         state.shenron.modalShown = true;
-        global.Game.Views.HudView.showShenronModal();
+        global.Game.Views.HudView.showShenronModal(state.shenron.wishesLeft, state.shenron.grantedWishes);
       }
     },
 
@@ -186,40 +194,67 @@
       const hud = global.Game.Views.HudView;
       const playerCtrl = global.Game.Controllers.PlayerController;
 
-      hud.hideShenronModal();
+      if (!state.shenron.active || state.shenron.wishesLeft <= 0) return;
+      if (state.shenron.grantedWishes.includes(wishType)) return;
+
       audio.playWishGranted();
       saveModel.recordWish();
+      state.shenron.grantedWishes.push(wishType);
+      state.shenron.wishesLeft = Math.max(0, state.shenron.wishesLeft - 1);
+      state.shenron.roarTimer = 1.0;
+      state.cameraShake = Math.max(state.cameraShake, 0.25);
 
+      let wishLabel = '';
       if (wishType === 'aura') {
         state.wishSuperAura = true;
         hud.setWishPill('⚡ AURA DEWA');
-        hud.showToast('✨ PERMOHONAN DIKABULKAN! Aura Emas & Kekuatan Super Aktif!');
+        wishLabel = 'Aura Emas & Kekuatan Dewa Aktif!';
       } else if (wishType === 'kame') {
         state.wishUltraKame = true;
         hud.setWishPill('💥 ULTRA KAMEHAMEHA');
-        hud.showToast('💥 PERMOHONAN DIKABULKAN! Kamehameha Ultra Raksasa Terbuka!');
+        wishLabel = 'Kamehameha Ultra Raksasa Terbuka!';
+      } else if (wishType === 'senzu') {
+        player.maxHp = Math.max(player.maxHp, 200);
+        player.hp = player.maxHp;
+        hud.setWishPill('💚 DAYA SENZU 200 HP');
+        wishLabel = 'Max HP Permanen 200 & Energi Pulih 100%!';
       } else {
         state.wishInfiniteNimbus = true;
+        state.shenron.scatterOnExit = true;
         hud.setWishPill('🐉 SAYAP BEBAS');
-        this.scatterBallsAgain(true);
-        hud.showToast('🐉 PERMOHONAN DIKABULKAN! Kecepatan Awan Abadi & 7 Bola Naga Baru Tersebar!');
+        wishLabel = 'Sayap Kinton Abadi & 7 Bola Naga Siap Disebar!';
       }
 
       state.ki = 100;
-      state.shenron.active = false;
-      worldView.shenronGroup.visible = false;
-      hud.showScatterButton();
-
-      for (let i = 0; i < 32; i++) {
+      for (let i = 0; i < 28; i++) {
         vfx.spawnParticle(
           new THREE.Vector3(player.pos.x, player.pos.y + 3, player.pos.z),
-          i % 2 === 0 ? 0xffe066 : 0x72efdd,
-          0.9, 1.35,
-          12 + Math.random() * 14,
+          i % 2 === 0 ? 0xffe066 : 0x64ff9b,
+          0.9, 1.25,
+          11 + Math.random() * 14,
           (Math.random() - 0.5) * 24,
           (Math.random() - 0.5) * 24
         );
       }
+
+      const grantedNum = 3 - state.shenron.wishesLeft;
+      if (state.shenron.wishesLeft > 0) {
+        hud.updateShenronModal(state.shenron.wishesLeft, state.shenron.grantedWishes);
+        hud.showToast(`✨ Permintaan ${grantedNum}/3 Dikabulkan! ${wishLabel}`);
+        return;
+      }
+
+      // All 3 wishes granted: Shenlong departs gracefully
+      hud.hideShenronModal();
+      hud.setShenronSummonActive(false);
+      state.shenron.active = false;
+      worldView.shenronGroup.visible = false;
+      hud.showScatterButton();
+
+      if (state.shenron.scatterOnExit) {
+        this.scatterBallsAgain(true);
+      }
+      hud.showToast(`🐉 3/3 PERMINTAAN DIKABULKAN! ${wishLabel} Shenlong kembali ke langit!`);
 
       if (!player.isNimbus) playerCtrl.toggleNimbus();
       else audio.setBgmMode('nimbus');

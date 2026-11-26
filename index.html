@@ -1,18 +1,23 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#ffb703">
-  <meta name="description" content="Game petualangan Open World 3D Dragon Ball di Gunung Paozu — naiki Awan Kinton, kumpulkan 7 Bola Naga, tembakkan Kamehameha 3D bebas arah, dan panggil Dewa Naga Shenron langsung di browser!">
+  <meta name="description"
+    content="Game petualangan Open World 3D Dragon Ball di Gunung Paozu — naiki Awan Kinton, kumpulkan 7 Bola Naga, tembakkan Kamehameha 3D bebas arah, dan panggil Dewa Naga Shenron langsung di browser!">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Dragon Ball: Beyond the Clouds — 3D Open World Adventure">
-  <meta property="og:description" content="Mainkan langsung di browser (PC & HP)! Jelajahi Gunung Paozu, Kame House, & Menara Karin, temukan 7 Bola Naga, dan bangkitkan Shenron.">
+  <meta property="og:description"
+    content="Mainkan langsung di browser (PC & HP)! Jelajahi Gunung Paozu, Kame House, & Menara Karin, temukan 7 Bola Naga, dan bangkitkan Shenron.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="src/views/styles/main.css?v=3">
+  <link rel="stylesheet" href="src/views/styles/main.css?v=5">
   <title>Dragon Ball: Beyond the Clouds - Open World 3D Adventure</title>
 </head>
+
 <body>
 
   <!-- Loading Screen -->
@@ -38,7 +43,8 @@
       <h1 class="hero-title">Dragon Ball <span>Beyond the Clouds</span></h1>
       <p class="hero-subtitle">
         Jelajahi dunia terbuka Gunung Paozu, Pulau Kame House, hingga Puncak Menara Karin!
-        Kumpulkan <b>7 Bola Naga</b>, hancurkan batu penghalang dengan teriakan <b>Kamehameha</b>, dan bangkitkan <b>Dewa Naga Shenron</b> untuk mengabulkan permintaanmu!
+        Kumpulkan <b>7 Bola Naga</b>, hancurkan batu penghalang dengan teriakan <b>Kamehameha</b>, dan bangkitkan
+        <b>Dewa Naga Shenron</b> untuk mengabulkan permintaanmu!
       </p>
       <button id="start-btn">MULAI PETUALANGAN ▶</button>
       <div class="title-keys">
@@ -85,17 +91,25 @@
           <span><b id="alt-text">14</b> m · <b id="spd-text">0</b> km/j</span>
         </div>
         <div class="hp-bar-label"><span>HP</span><span id="hp-text">100/100</span></div>
-        <div class="hp-track"><div id="hp-fill"></div></div>
+        <div class="hp-track">
+          <div id="hp-fill"></div>
+        </div>
         <div class="ki-bar-wrap">
           <div class="ki-bar-label"><span>KI</span><span id="ki-text">100%</span></div>
-          <div class="ki-track"><div id="ki-fill"></div></div>
+          <div class="ki-track">
+            <div id="ki-fill"></div>
+          </div>
         </div>
         <div class="hud-icon-row">
-          <button class="hud-mini-btn" id="scatter-btn" title="Sebar ulang 7 Bola Naga">🔄 Sebar</button>
-          <button class="hud-mini-btn" id="hand-mode-btn" title="Ganti Layout HP (1 Tangan Kanan / Kiri / 2 Tangan)" aria-label="Ganti mode tangan">✋ 1T</button>
+          <button class="hud-mini-btn" id="scatter-btn" title="Sebar ulang 7 Bola Naga">🔄<span class="btn-txt">
+              Sebar</span></button>
+          <button class="hud-mini-btn" id="hand-mode-btn" title="Ganti Layout HP (1 Tangan Kanan / Kiri / 2 Tangan)"
+            aria-label="Ganti mode tangan">✋ 1T</button>
           <button class="hud-mini-btn" id="gfx-btn" title="Ganti Kualitas Grafik (High / Lite untuk HP)">⚙️ HD</button>
-          <button class="hud-mini-btn" id="mute-btn" title="Bisu / Aktifkan Suara [M]" aria-label="Bisu atau aktifkan suara">🔊</button>
-          <button class="hud-mini-btn" id="mute-help-btn" title="Tampilkan / Sembunyikan Panduan Kontrol [H]" aria-label="Panduan kontrol">❓</button>
+          <button class="hud-mini-btn" id="mute-btn" title="Bisu / Aktifkan Suara [M]"
+            aria-label="Bisu atau aktifkan suara">🔊</button>
+          <button class="hud-mini-btn" id="mute-help-btn" title="Tampilkan / Sembunyikan Panduan Kontrol [H]"
+            aria-label="Panduan kontrol">❓</button>
         </div>
       </div>
     </div>
@@ -106,7 +120,9 @@
         <span id="boss-name-text">⚔️ PRABOWO · PEMBURU BOLA NAGA</span>
         <span class="boss-tag" id="boss-status-tag">100/100</span>
       </div>
-      <div class="boss-hp-track"><div id="boss-hp-fill"></div></div>
+      <div class="boss-hp-track">
+        <div id="boss-hp-fill"></div>
+      </div>
     </div>
 
     <!-- Dragon Radar -->
@@ -123,38 +139,62 @@
     <!-- Bottom-Left Minimal Console Action Bar & Toggleable Controls Legend -->
     <div id="controls-dock">
       <div id="controls-legend" class="collapsed">
-        <div><span class="key-badge">WASD</span>/<span class="key-badge">Panah</span> Jalan · <span class="key-badge">Shift</span> Sprint · <span class="key-badge">X</span> <b>Ki Dash</b></div>
-        <div><span class="key-badge">Spasi</span> Lompat (<b>2x Salto</b>) · <span class="key-badge">C</span> Turun (Awan)</div>
-        <div><span class="key-badge">F</span>/<span class="key-badge">Q</span> Awan Kinton · <span class="key-badge">E</span> Salto Nyoi-bo</div>
-        <div><span class="key-badge">J</span>/<span class="key-badge">Klik</span> <b>Kombo 4-Hit</b> · <span class="key-badge">B</span> Tangkis / <b>Parry</b> · <span class="key-badge">K</span> <b>Kamehameha!</b></div>
-        <div><span class="key-badge">Tab</span> <b>Lock-On</b> · <span class="key-badge">T</span> Bicara NPC · <span class="key-badge">G</span> Ossu · <span class="key-badge">R</span> Pindai · <span class="key-badge">H</span> Tutup</div>
+        <div><span class="key-badge">WASD</span>/<span class="key-badge">Panah</span> Jalan · <span
+            class="key-badge">Shift</span> Sprint · <span class="key-badge">X</span> <b>Ki Dash</b></div>
+        <div><span class="key-badge">Spasi</span> Lompat (<b>2x Salto</b>) · <span class="key-badge">C</span> Turun
+          (Awan)</div>
+        <div><span class="key-badge">F</span>/<span class="key-badge">Q</span> Awan Kinton · <span
+            class="key-badge">E</span> Salto Nyoi-bo</div>
+        <div><span class="key-badge">J</span>/<span class="key-badge">Klik</span> <b>Kombo 4-Hit</b> · <span
+            class="key-badge">B</span> Tangkis / <b>Parry</b> · <span class="key-badge">K</span> <b>Kamehameha!</b>
+        </div>
+        <div><span class="key-badge">Tab</span> <b>Lock-On</b> · <span class="key-badge">T</span> Bicara NPC · <span
+            class="key-badge">G</span> Ossu · <span class="key-badge">R</span> Pindai · <span class="key-badge">H</span>
+          Tutup</div>
       </div>
       <div class="action-btn-row">
-        <button class="action-btn melee" data-action="melee" title="Kombo 4-Hit [J / Klik]">🥊<span class="ab-lbl">Serang</span><span class="ab-key">J</span></button>
-        <button class="action-btn kame" data-action="kame" title="Kamehameha Bebas Arah [K]">💥<span class="ab-lbl">Kame</span><span class="ab-key">K</span></button>
-        <button class="action-btn vault" data-action="vault" title="Salto Tongkat Nyoi-bo [E]">⚡<span class="ab-lbl">Nyoi-bo</span><span class="ab-key">E</span></button>
-        <button class="action-btn nimbus" data-action="nimbus" title="Panggil / Turun Awan Kinton [F]">☁️<span class="ab-lbl">Kinton</span><span class="ab-key">F</span></button>
-        <button class="action-btn dash" data-action="dash" title="Ki Dash / Menghindar [X]">💨<span class="ab-lbl">Dash</span><span class="ab-key">X</span></button>
-        <button class="action-btn scan" data-action="scan" title="Pindai Bola Naga [R]">📡<span class="ab-lbl">Radar</span><span class="ab-key">R</span></button>
+        <button class="action-btn melee" data-action="melee" title="Kombo 4-Hit [J / Klik]">🥊<span
+            class="ab-lbl">Serang</span><span class="ab-key">J</span></button>
+        <button class="action-btn kame" data-action="kame" title="Kamehameha Bebas Arah [K]">💥<span
+            class="ab-lbl">Kame</span><span class="ab-key">K</span></button>
+        <button class="action-btn vault" data-action="vault" title="Salto Tongkat Nyoi-bo [E]">⚡<span
+            class="ab-lbl">Nyoi-bo</span><span class="ab-key">E</span></button>
+        <button class="action-btn nimbus" data-action="nimbus" title="Panggil / Turun Awan Kinton [F]">☁️<span
+            class="ab-lbl">Kinton</span><span class="ab-key">F</span></button>
+        <button class="action-btn dash" data-action="dash" title="Ki Dash / Menghindar [X]">💨<span
+            class="ab-lbl">Dash</span><span class="ab-key">X</span></button>
+        <button class="action-btn scan" data-action="scan" title="Pindai Bola Naga [R]">📡<span
+            class="ab-lbl">Radar</span><span class="ab-key">R</span></button>
       </div>
     </div>
 
-    <!-- Mobile Touch Controls (One-Handed & Two-Handed Adaptive) -->
+    <!-- Mobile Touch Controls (Ergonomic Thumb-Arc, Ground/Flight Adaptive) -->
     <div id="mobile-controls">
       <div class="touch-cluster">
-        <div class="touch-secondary-row">
-          <button class="touch-btn touch-sm nimbus-touch" id="touch-nimbus-btn" data-action="nimbus" title="Awan Kinton" aria-label="Panggil atau turun Awan Kinton"><span class="tb-ico">☁️</span><span class="tb-lbl">Kinton</span></button>
-          <button class="touch-btn touch-sm vault-touch" data-action="vault" title="Salto Nyoi-bo" aria-label="Salto Tongkat Nyoi-bo"><span class="tb-ico">⚡</span><span class="tb-lbl">Nyoi</span></button>
-          <button class="touch-btn touch-sm dash-touch" data-action="dash" title="Ki Dash" aria-label="Ki Dash"><span class="tb-ico">💨</span><span class="tb-lbl">Dash</span></button>
-          <button class="touch-btn touch-sm context-touch" id="touch-context-btn" title="Tangkis / Turun Awan" aria-label="Tangkis atau turun Awan Kinton"><span class="tb-ico">🛡️</span><span class="tb-lbl">Tangkis</span></button>
+        <div class="touch-utility-row">
+          <button class="touch-btn touch-sm nimbus-touch" id="touch-nimbus-btn" data-action="nimbus" title="Awan Kinton"
+            aria-label="Panggil atau turun Awan Kinton"><span class="tb-ico">☁️</span><span
+              class="tb-lbl">Kinton</span></button>
+          <button class="touch-btn touch-sm vault-touch ground-only" data-action="vault" title="Salto Nyoi-bo"
+            aria-label="Salto Tongkat Nyoi-bo"><span class="tb-ico">⚡</span><span class="tb-lbl">Nyoi</span></button>
+          <button class="touch-btn touch-sm guard-touch ground-only" id="touch-guard-btn"
+            title="Tangkis / Perfect Parry" aria-label="Tangkis atau Parry"><span class="tb-ico">🛡️</span><span
+              class="tb-lbl">Tangkis</span></button>
         </div>
-        <div class="touch-primary-row">
-          <div class="touch-primary-actions">
-            <div class="touch-primary-pair">
-              <button class="touch-btn kame-touch" data-action="kame" title="Kamehameha" aria-label="Tembakkan Kamehameha"><span class="tb-ico">💥</span><span class="tb-lbl">Kame</span></button>
-              <button class="touch-btn jump-touch" id="touch-jump" title="Lompat / Naik" aria-label="Lompat atau terbang naik"><span class="tb-ico">⬆</span><span class="tb-lbl">Lompat</span></button>
-            </div>
-            <button class="touch-btn melee-touch melee-wide" data-action="melee" title="Serang Kombo" aria-label="Serang kombo"><span class="tb-ico">🥊</span><span>SERANG</span></button>
+        <div class="touch-main-row">
+          <div class="touch-action-grid">
+            <button class="touch-btn kame-touch" id="touch-kame-btn" data-action="kame" title="Kamehameha"
+              aria-label="Tembakkan Kamehameha"><span class="tb-ico">💥</span><span class="tb-lbl">Kame</span></button>
+            <button class="touch-btn jump-touch" id="touch-jump" title="Lompat / Naik"
+              aria-label="Lompat atau terbang naik"><span class="tb-ico">⬆</span><span
+                class="tb-lbl">Lompat</span></button>
+            <button class="touch-btn dash-touch" data-action="dash" title="Ki Dash" aria-label="Ki Dash"><span
+                class="tb-ico">💨</span><span class="tb-lbl">Dash</span></button>
+            <button class="touch-btn melee-touch melee-hero ground-only" data-action="melee" title="Serang Kombo"
+              aria-label="Serang kombo"><span class="tb-ico">🥊</span><span class="tb-lbl">Serang</span></button>
+            <button class="touch-btn descend-touch flight-only" id="touch-descend-btn" title="Terbang Turun"
+              aria-label="Terbang turun Awan Kinton"><span class="tb-ico">⬇</span><span
+                class="tb-lbl">Turun</span></button>
           </div>
           <div class="touch-joystick" id="touch-joystick" role="application" aria-label="Joystick gerak 360 derajat">
             <div class="touch-joystick-ring"></div>
@@ -202,25 +242,34 @@
     </div>
   </div>
 
-  <!-- Shenron Summoned Interactive Wish Modal -->
+  <!-- Shenlong Summoned Interactive 3-Wish Modal -->
   <div id="shenron-modal">
     <div class="shenron-box">
-      <div class="shenron-title">✨ SHENRON TELAH BANGKIT! ✨</div>
+      <div class="shenron-header-row">
+        <div class="shenron-title">✨ SHENLONG TELAH BANGKIT! ✨</div>
+        <div class="shenron-wish-counter" id="shenron-wish-counter">🐉 SISA PERMINTAAN: 3 / 3</div>
+      </div>
       <div class="shenron-desc">
-        <i>"Wahai petualang pemberani yang telah mengumpulkan ketujuh Bola Naga... Sebutkan satu permintaanmu, dan aku akan mengabulkannya!"</i>
+        <i id="shenron-desc-text">"Wahai petualang pemberani yang telah mengumpulkan ketujuh Bola Naga... Sebutkan 3
+          permintaanmu, dan aku akan mengabulkannya!"</i>
       </div>
       <div class="wish-grid">
         <button class="wish-btn" data-wish="aura">
           <strong>⚡ Kekuatan Dewa &amp; Aura Emas</strong>
-          <small>Buka Aura Emas permanen, +45% kecepatan lari &amp; terbang Awan Kinton, lompatan Nyoi-bo lebih tinggi, dan Ki tak terbatas!</small>
+          <small>Aura Emas permanen, +45% kecepatan lari &amp; Awan Kinton, lompatan Nyoi-bo lebih tinggi, dan Ki cepat
+            penuh!</small>
         </button>
         <button class="wish-btn" data-wish="kame">
           <strong>💥 Kamehameha Ultra Raksasa</strong>
-          <small>Tingkatkan jurus Kamehameha menjadi Mega Kamehameha Emas-Biru raksasa tanpa cooldown Ki!</small>
+          <small>Tingkatkan jurus Kamehameha menjadi Mega Kamehameha Emas-Biru raksasa tanpa biaya Ki!</small>
+        </button>
+        <button class="wish-btn" data-wish="senzu">
+          <strong>💚 Daya Hidup Abadi Senzu</strong>
+          <small>Tingkatkan Max HP permanen menjadi 200 HP dan pulihkan kesehatan serta Ki 100% penuh!</small>
         </button>
         <button class="wish-btn" data-wish="adventure">
           <strong>🐉 Sayap Bebas &amp; Petualangan Baru</strong>
-          <small>Dapatkan kecepatan Awan Kinton Abadi sekaligus sebarkan 7 Bola Naga baru ke seluruh penjuru dunia!</small>
+          <small>Kecepatan Awan Kinton Abadi sekaligus sebarkan 7 Bola Naga baru setelah Shenlong pergi!</small>
         </button>
       </div>
     </div>
@@ -249,35 +298,36 @@
   <script src="assets/audio/ossu_sfx_data.js"></script>
 
   <!-- 3. Config & Utilities -->
-  <script src="src/config/GameConfig.js?v=3"></script>
-  <script src="src/utils/MathUtils.js?v=3"></script>
-  <script src="src/utils/AssetLoader.js?v=3"></script>
+  <script src="src/config/GameConfig.js?v=5"></script>
+  <script src="src/utils/MathUtils.js?v=5"></script>
+  <script src="src/utils/AssetLoader.js?v=5"></script>
 
   <!-- 4. MVC — Models -->
-  <script src="src/models/SaveModel.js?v=3"></script>
-  <script src="src/models/StoryModel.js?v=3"></script>
-  <script src="src/models/GameStateModel.js?v=3"></script>
-  <script src="src/models/PlayerModel.js?v=3"></script>
+  <script src="src/models/SaveModel.js?v=5"></script>
+  <script src="src/models/StoryModel.js?v=5"></script>
+  <script src="src/models/GameStateModel.js?v=5"></script>
+  <script src="src/models/PlayerModel.js?v=5"></script>
 
   <!-- 5. MVC — Views -->
-  <script src="src/views/AudioView.js?v=3"></script>
-  <script src="src/views/VfxView.js?v=3"></script>
-  <script src="src/views/HudView.js?v=3"></script>
-  <script src="src/views/RadarView.js?v=3"></script>
-  <script src="src/views/StoryView.js?v=3"></script>
-  <script src="src/views/WorldView.js?v=3"></script>
-  <script src="src/views/SceneView.js?v=3"></script>
-  <script src="src/views/PlayerView.js?v=3"></script>
+  <script src="src/views/AudioView.js?v=5"></script>
+  <script src="src/views/VfxView.js?v=5"></script>
+  <script src="src/views/HudView.js?v=5"></script>
+  <script src="src/views/RadarView.js?v=5"></script>
+  <script src="src/views/StoryView.js?v=5"></script>
+  <script src="src/views/WorldView.js?v=5"></script>
+  <script src="src/views/SceneView.js?v=5"></script>
+  <script src="src/views/PlayerView.js?v=5"></script>
 
   <!-- 6. MVC — Controllers & Application Bootstrap -->
-  <script src="src/controllers/EnemyController.js?v=3"></script>
-  <script src="src/controllers/GuardianController.js?v=3"></script>
-  <script src="src/controllers/NpcController.js?v=3"></script>
-  <script src="src/controllers/StoryController.js?v=3"></script>
-  <script src="src/controllers/CombatController.js?v=3"></script>
-  <script src="src/controllers/PlayerController.js?v=3"></script>
-  <script src="src/controllers/WorldController.js?v=3"></script>
-  <script src="src/controllers/InputController.js?v=3"></script>
-  <script src="src/controllers/GameController.js?v=3"></script>
+  <script src="src/controllers/EnemyController.js?v=5"></script>
+  <script src="src/controllers/GuardianController.js?v=5"></script>
+  <script src="src/controllers/NpcController.js?v=5"></script>
+  <script src="src/controllers/StoryController.js?v=5"></script>
+  <script src="src/controllers/CombatController.js?v=5"></script>
+  <script src="src/controllers/PlayerController.js?v=5"></script>
+  <script src="src/controllers/WorldController.js?v=5"></script>
+  <script src="src/controllers/InputController.js?v=5"></script>
+  <script src="src/controllers/GameController.js?v=5"></script>
 </body>
+
 </html>

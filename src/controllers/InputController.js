@@ -267,21 +267,21 @@
         () => { keys.space = false; }
       );
 
-      // Smart Context Hold Button: Guard/Parry on foot, Descend when riding Awan Kinton
+      // Guard / Perfect Parry button (ground-only)
       bindHoldButton(
-        document.getElementById('touch-context-btn'),
+        document.getElementById('touch-guard-btn'),
         () => {
-          if (player.isNimbus) {
-            keys.c = true;
-          } else {
-            if (!keys.b) player.perfectParryTimer = 0.28;
-            keys.b = true;
-          }
+          if (!keys.b) player.perfectParryTimer = 0.28;
+          keys.b = true;
         },
-        () => {
-          keys.c = false;
-          keys.b = false;
-        }
+        () => { keys.b = false; }
+      );
+
+      // Descend button (flight-only, sits directly beneath Fly Up)
+      bindHoldButton(
+        document.getElementById('touch-descend-btn'),
+        () => { keys.c = true; },
+        () => { keys.c = false; }
       );
     },
 

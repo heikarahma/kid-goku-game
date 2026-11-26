@@ -96,6 +96,12 @@
       const kiText = document.getElementById('ki-text');
       if (kiFill) kiFill.style.width = `${ki}%`;
       if (kiText) kiText.innerText = `${Math.round(ki)}%`;
+      const kameBtn = document.getElementById('touch-kame-btn');
+      if (kameBtn) {
+        const st = global.Game.Models.GameStateModel;
+        const canFire = st.wishUltraKame || st.wishSuperAura || ki >= 35;
+        kameBtn.classList.toggle('is-dim', !canFire);
+      }
     },
 
     updateVitals(player, keys, worldView, sprintHeld) {
@@ -128,35 +134,33 @@
         }
       }
 
-      // Sync mobile smart buttons only when Nimbus state changes (zero 60fps DOM churn)
+      // Sync mobile ground/flight controls only when Nimbus state changes (zero 60fps DOM churn)
       if (this._lastNimbusContext !== player.isNimbus) {
         this._lastNimbusContext = player.isNimbus;
+        if (document.body && document.body.classList) {
+          document.body.classList.toggle('is-nimbus', player.isNimbus);
+        }
         const setTouchLabel = (btn, ico, lbl, title, aria) => {
           if (!btn) return;
           btn.innerHTML = `<span class="tb-ico">${ico}</span><span class="tb-lbl">${lbl}</span>`;
           btn.title = title;
           if (btn.setAttribute) btn.setAttribute('aria-label', aria);
         };
-        const ctxBtn = document.getElementById('touch-context-btn');
         setTouchLabel(
-          ctxBtn,
-          player.isNimbus ? '⬇' : '🛡️',
-          player.isNimbus ? 'Turun' : 'Tangkis',
-          player.isNimbus ? 'Turun Awan Kinton' : 'Tangkis / Perfect Parry',
-          player.isNimbus ? 'Terbang turun Awan Kinton' : 'Tangkis atau Parry'
-        );
-        if (ctxBtn) ctxBtn.classList.toggle('is-descend', player.isNimbus);
-
-        const jumpBtn = document.getElementById('touch-jump');
-        setTouchLabel(
-          jumpBtn,
+          document.getElementById('touch-jump'),
           '⬆',
           player.isNimbus ? 'Naik' : 'Lompat',
           player.isNimbus ? 'Terbang Naik' : 'Lompat (2x Salto)',
           player.isNimbus ? 'Terbang naik Awan Kinton' : 'Lompat'
         );
-
         const nimbusBtn = document.getElementById('touch-nimbus-btn');
+        setTouchLabel(
+          nimbusBtn,
+          '☁️',
+          player.isNimbus ? 'Lepas' : 'Kinton',
+          player.isNimbus ? 'Turun dari Awan Kinton' : 'Panggil Awan Kinton',
+          player.isNimbus ? 'Turun dari Awan Kinton' : 'Panggil Awan Kinton'
+        );
         if (nimbusBtn) nimbusBtn.classList.toggle('is-active', player.isNimbus);
       }
     },
@@ -250,7 +254,37 @@
       if (pill) pill.innerText = bestD < 130 ? bestName : '🌿 Lembah Gunung Paozu';
     },
 
-    showShenronModal() {
+    setShenronSummonActive(active) {
+      if (document.body && document.body.classList) {
+        document.body.classList.toggle('shenron-summon', !!active);
+      }
+    },
+
+    updateShenronModal(wishesLeft = 3, grantedWishes = []) {
+      const counter = document.getElementById('shenron-wish-counter');
+      if (counter) {
+        counter.innerText = `🐉 SISA PERMINTAAN: ${wishesLeft} / 3`;
+      }
+      const desc = document.getElementById('shenron-desc-text');
+      if (desc) {
+        desc.innerText = wishesLeft === 3
+          ? '"Wahai petualang pemberani yang telah mengumpulkan ketujuh Bola Naga... Sebutkan 3 permintaanmu, dan aku akan mengabulkannya!"'
+          : (wishesLeft > 0
+            ? `"Permintaanmu telah dikabulkan! Masih tersisa ${wishesLeft} permintaan lagi, sebutkan keinginanmu berikutnya!"`
+            : '"Ketiga permintaanmu telah dikabulkan! Sampai jumpa kembali, wahai petualang!"');
+      }
+      if (document.querySelectorAll) {
+        document.querySelectorAll('.wish-btn[data-wish]').forEach(btn => {
+          const w = btn.getAttribute('data-wish');
+          const done = grantedWishes.includes(w);
+          btn.disabled = done;
+          btn.classList.toggle('is-granted', done);
+        });
+      }
+    },
+
+    showShenronModal(wishesLeft = 3, grantedWishes = []) {
+      this.updateShenronModal(wishesLeft, grantedWishes);
       const modal = document.getElementById('shenron-modal');
       if (modal) modal.style.display = 'flex';
     },

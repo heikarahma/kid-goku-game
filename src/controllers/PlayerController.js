@@ -22,6 +22,8 @@
       if (!state.started || state.shenron.active) return;
       audio.init();
       player.isNimbus = !player.isNimbus;
+      state.keys.c = false;
+      state.keys.b = false;
       player.isVaulting = false;
       player.vaultPoleActive = false;
       pv.gokuWrapper.rotation.x = 0;

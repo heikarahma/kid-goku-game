@@ -23,7 +23,11 @@
     shenron: {
       active: false,
       modalShown: false,
-      timer: 0
+      timer: 0,
+      wishesLeft: 3,
+      grantedWishes: [],
+      scatterOnExit: false,
+      roarTimer: 0
     },
 
     camera: {
