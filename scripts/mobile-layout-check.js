@@ -633,4 +633,10 @@ assert.strictEqual(advCtrl.greetNpcOssu(), true);
 advCtrl.closeNpcDialogue();
 assert.strictEqual(G.Models.GameStateModel.isCutsceneActive(), false);
 
+// Verify all 7 royalty-free CC0 3D GLB assets & character portraits exist on disk
+const npcSrc = fs.readFileSync('src/controllers/NpcController.js', 'utf8');
+for (const m of npcSrc.matchAll(/(?:modelUrl|portrait):\s*'([^']+)'/g)) {
+  assert(fs.existsSync(m[1]), `Missing NPC 3D/portrait asset on disk: ${m[1]}`);
+}
+
 console.log('ALL LAYOUT, COMBAT, AUDIO, STORY, NPC, PHYSICS, AI, PARRY, SHENLONG, AAA ADVENTURE & 7-CAST SELF-CHECKS PASSED!');

@@ -14,7 +14,7 @@
     content="Mainkan langsung di browser (PC & HP)! Jelajahi Gunung Paozu, Kame House, & Menara Karin, temukan 7 Bola Naga, dan bangkitkan Shenron.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="src/views/styles/main.css?v=10">
+  <link rel="stylesheet" href="src/views/styles/main.css?v=11">
   <title>Dragon Ball: Beyond the Clouds - Open World 3D Adventure</title>
 </head>
 
@@ -295,7 +295,10 @@
     <div class="adv-modal-box npc-dlg-box">
       <div class="adv-modal-head">
         <div class="npc-dlg-who">
-          <span class="npc-dlg-badge" id="npc-dlg-badge">👴 4★</span>
+          <div class="npc-dlg-avatar-wrap" id="npc-dlg-avatar-wrap">
+            <img id="npc-dlg-portrait" class="npc-dlg-portrait" alt="Karakter Side Story">
+            <span class="npc-dlg-star-tag" id="npc-dlg-badge">👴 4★</span>
+          </div>
           <div>
             <div class="npc-dlg-name" id="npc-dlg-name">Roh Kakek Gohan</div>
             <div class="npc-dlg-title" id="npc-dlg-title">Penjaga Bola Bintang 4</div>
@@ -361,6 +364,7 @@
       document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/ColladaLoader.js"><\/script>');
     }
   </script>
+  <script src="libs/GLTFLoader.js"></script>
   <script src="libs/zzfx.js?v=8"></script>
 
   <!-- 2. Embedded Offline 3D & Audio Asset Bundles -->
@@ -383,18 +387,18 @@
   <!-- 5. MVC — Views -->
   <script src="src/views/AudioView.js?v=9"></script>
   <script src="src/views/VfxView.js?v=7"></script>
-  <script src="src/views/HudView.js?v=10"></script>
+  <script src="src/views/HudView.js?v=11"></script>
   <script src="src/views/RadarView.js?v=10"></script>
   <script src="src/views/StoryView.js?v=9"></script>
   <script src="src/views/ShenlongView.js?v=7"></script>
-  <script src="src/views/WorldView.js?v=10"></script>
+  <script src="src/views/WorldView.js?v=11"></script>
   <script src="src/views/SceneView.js?v=10"></script>
   <script src="src/views/PlayerView.js?v=5"></script>
 
   <!-- 6. MVC — Controllers & Application Bootstrap -->
   <script src="src/controllers/EnemyController.js?v=9"></script>
   <script src="src/controllers/GuardianController.js?v=8"></script>
-  <script src="src/controllers/NpcController.js?v=10"></script>
+  <script src="src/controllers/NpcController.js?v=11"></script>
   <script src="src/controllers/StoryController.js?v=9"></script>
   <script src="src/controllers/AdventureController.js?v=10"></script>
   <script src="src/controllers/CombatController.js?v=9"></script>

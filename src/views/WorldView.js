@@ -942,10 +942,10 @@
       korin.add(ring);
     }
 
-    // Spherical Upper Sanctuary Dome
+    // Spherical Upper Sanctuary Dome (nested flush underneath the sanctuary deck)
     const domeBase = new THREE.Mesh(new THREE.SphereGeometry(18, 22, 16), towerMat);
-    domeBase.scale.set(1.15, 0.65, 1.15);
-    domeBase.position.y = towerH - 6;
+    domeBase.scale.set(1.12, 0.65, 1.12);
+    domeBase.position.y = towerH - 12.8;
     domeBase.receiveShadow = true;
     korin.add(domeBase);
 

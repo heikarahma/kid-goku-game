@@ -18,8 +18,9 @@ kid-goku-game/
 ├── vercel.json / .vercelignore     # Konfigurasi deploy produksi Vercel
 ├── assets/
 │   ├── audio/                      # File audio & bundle SFX offline (Kamehameha, Ossu)
-│   └── models/                     # Bundle rig 69-sendi Goku & 12 tekstur terintegrasi
-├── libs/                           # Library pihak ketiga (Three.js, ColladaLoader, ZzFX)
+│   ├── models/                     # Rig 69-sendi Goku & 6 model 3D CC0 karakter Side Story (.glb)
+│   └── portraits/                  # Potret avatar 7 karakter Side Story (1★–7★)
+├── libs/                           # Library pihak ketiga (Three.js, ColladaLoader, GLTFLoader, ZzFX)
 ├── scripts/                        # Self-check regresi layout mobile, combat & Shenlong
 └── src/
     ├── config/

@@ -1,0 +1,10 @@
+Royalty-Free 3D Character Assets (CC0 1.0 Universal — Public Domain)
+=====================================================================
+
+1. bulma.glb, yamcha.glb, gohan.glb, krillin.glb (also styled for Master Roshi), chichi.glb
+   - Source: Ultimate Animated Character Pack by Quaternius (https://quaternius.com)
+   - License: CC0 1.0 Universal (Public Domain — royalty-free for personal & commercial use)
+
+2. karin.glb
+   - Source: Ultimate Animated Animals Pack (Fox.glb, recolored snow-white) by Quaternius (https://quaternius.com)
+   - License: CC0 1.0 Universal (Public Domain — royalty-free for personal & commercial use)

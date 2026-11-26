@@ -363,7 +363,10 @@
       const metList = saveData.metNpcs || [];
       const npcHtml = npcs.map(n => {
         const met = metList.includes(n.id);
-        return `<span class="j-chip ${met ? 'found' : ''}">${met ? n.icon : '🔒'} ${n.ballId}★ ${n.shortName}</span>`;
+        const imgTag = n.portrait
+          ? `<img class="j-npc-thumb ${met ? '' : 'locked'}" src="${n.portrait}" alt="${n.shortName}">`
+          : (met ? n.icon : '🔒');
+        return `<span class="j-chip j-npc-chip ${met ? 'found' : ''}">${imgTag}<span>${n.ballId}★ ${n.shortName}</span></span>`;
       }).join('');
 
       body.innerHTML = `
@@ -396,6 +399,7 @@
       const modal = document.getElementById('npc-dialogue-modal');
       if (!modal || !npc) return;
       const badgeEl = document.getElementById('npc-dlg-badge');
+      const portraitEl = document.getElementById('npc-dlg-portrait');
       const nameEl = document.getElementById('npc-dlg-name');
       const titleEl = document.getElementById('npc-dlg-title');
       const lineEl = document.getElementById('npc-dlg-line');
@@ -405,7 +409,17 @@
       const storyBtn = document.getElementById('npc-talk-story-btn');
       const questBtn = document.getElementById('npc-talk-quest-btn');
 
-      if (badgeEl) badgeEl.innerText = `${npc.icon || '💬'} ${npc.ballId}★`;
+      if (badgeEl) badgeEl.innerText = `${npc.ballId}★`;
+      if (portraitEl) {
+        if (npc.portrait) {
+          portraitEl.src = npc.portrait;
+          portraitEl.alt = npc.name;
+          portraitEl.style.display = 'block';
+          portraitEl.style.borderColor = npc.accent || '#ffd166';
+        } else {
+          portraitEl.style.display = 'none';
+        }
+      }
       if (nameEl) nameEl.innerText = npc.name;
       if (titleEl) titleEl.innerText = npc.title || `Karakter Side Story Bintang ${npc.ballId}★`;
       if (lineEl) lineEl.innerText = npc.greeting || npc.dialogue;
