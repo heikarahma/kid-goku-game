@@ -639,4 +639,30 @@ for (const m of npcSrc.matchAll(/(?:modelUrl|portrait):\s*'([^']+)'/g)) {
   assert(fs.existsSync(m[1]), `Missing NPC 3D/portrait asset on disk: ${m[1]}`);
 }
 
+// Verify all 29 Blender-exported 3D GLB assets referenced across World/Enemy/Guardian/NPC/Shenlong exist & have valid glTF binary header
+const blenderSources = [
+  'src/views/WorldView.js',
+  'src/controllers/EnemyController.js',
+  'src/controllers/GuardianController.js',
+  'src/controllers/NpcController.js',
+  'src/views/ShenlongView.js'
+];
+const blenderGlbs = new Set();
+for (const file of blenderSources) {
+  const src = fs.readFileSync(file, 'utf8');
+  for (const m of src.matchAll(/'(assets\/models\/blender\/[^']+\.glb)'/g)) {
+    blenderGlbs.add(m[1]);
+  }
+}
+assert.strictEqual(blenderGlbs.size, 32, `Expected 32 Blender GLB assets referenced, found ${blenderGlbs.size}`);
+for (const glbPath of blenderGlbs) {
+  assert(fs.existsSync(glbPath), `Missing Blender 3D GLB asset on disk: ${glbPath}`);
+  const hdr = Buffer.alloc(4);
+  const fd = fs.openSync(glbPath, 'r');
+  fs.readSync(fd, hdr, 0, 4, 0);
+  fs.closeSync(fd);
+  assert.strictEqual(hdr.toString('ascii'), 'glTF', `Invalid GLB magic header in ${glbPath}`);
+}
+assert(fs.existsSync('assets/models/blender_assets_data.js'), 'Missing offline file:// Blender GLB bundle');
+
 console.log('ALL LAYOUT, COMBAT, AUDIO, STORY, NPC, PHYSICS, AI, PARRY, SHENLONG, AAA ADVENTURE & 7-CAST SELF-CHECKS PASSED!');

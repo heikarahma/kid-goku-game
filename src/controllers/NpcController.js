@@ -97,6 +97,12 @@
       puar.add(eye);
     });
     puar.add(pBody, belly);
+    const glb = global.Game && global.Game.Utils && global.Game.Utils.GlbAssetLoader;
+    if (glb) {
+      glb.attach('assets/models/blender/puar.glb', puar, {
+        fallbackNodes: puar.children.slice()
+      });
+    }
     return puar;
   }
 
@@ -123,6 +129,13 @@
       const shell = new THREE.Mesh(new THREE.SphereGeometry(0.68, 14, 12), new THREE.MeshPhongMaterial({ color: 0x6b2d5c, shininess: 35 }));
       shell.scale.set(0.92, 1.05, 0.56);
       shell.position.set(0, 1.78, -0.50);
+      const glb = global.Game && global.Game.Utils && global.Game.Utils.GlbAssetLoader;
+      if (glb) {
+        glb.attach('assets/models/blender/roshi_shell.glb', rootContainer, {
+          position: new THREE.Vector3(0, 1.78, -0.50),
+          fallbackNodes: [shell]
+        });
+      }
       const glasses = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.20, 0.16), new THREE.MeshBasicMaterial({ color: 0x11151c }));
       glasses.position.set(0, 2.52, 0.36);
       const beard = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.65, 8), new THREE.MeshLambertMaterial({ color: 0xf8f9fa }));

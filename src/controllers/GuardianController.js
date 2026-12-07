@@ -87,13 +87,14 @@
         hpTrack.add(hpFill);
         g.add(hpTrack);
 
-        scene.add(g);
-        this.units.push({
+        const fallbackParts = g.children.filter((c) => c !== hpTrack);
+        const unit = {
           id: idx + 1,
           type: sp.type,
           name: sp.name,
           group: g,
           bodyMat,
+          hitMaterials: [bodyMat],
           eyeMesh,
           armL,
           armR,
@@ -114,7 +115,32 @@
           stunTimer: 0,
           hitFlash: 0,
           beamCooldown: 0
-        });
+        };
+
+        const glb = global.Game && global.Game.Utils && global.Game.Utils.GlbAssetLoader;
+        if (glb) {
+          const modelUrl = sp.type === 'drone'
+            ? 'assets/models/blender/rr_drone.glb'
+            : 'assets/models/blender/rr_enforcer.glb';
+          glb.attach(modelUrl, g, {
+            uniqueMaterials: true,
+            fallbackNodes: fallbackParts,
+            onLoaded: (model, materials) => {
+              if (materials && materials.length) unit.hitMaterials = materials;
+              const visor = model.getObjectByName('Visor');
+              if (visor) unit.eyeMesh = visor;
+              if (sp.type === 'enforcer') {
+                const aL = model.getObjectByName('ArmL');
+                const aR = model.getObjectByName('ArmR');
+                if (aL) unit.armL = aL;
+                if (aR) unit.armR = aR;
+              }
+            }
+          });
+        }
+
+        scene.add(g);
+        this.units.push(unit);
       });
     },
 
@@ -233,7 +259,11 @@
 
         if (u.hitFlash > 0) {
           u.hitFlash = Math.max(0, u.hitFlash - dt);
-          u.bodyMat.emissive.setHex(u.hitFlash > 0 ? 0xff4422 : 0x000000);
+          const flashCol = u.hitFlash > 0 ? 0xff4422 : 0x000000;
+          const mats = u.hitMaterials || [u.bodyMat];
+          for (let m = 0; m < mats.length; m++) {
+            if (mats[m] && mats[m].emissive) mats[m].emissive.setHex(flashCol);
+          }
         }
         if (camera && u.hpTrack) {
           u.hpTrack.lookAt(camera.position);

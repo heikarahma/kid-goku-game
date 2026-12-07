@@ -376,6 +376,12 @@
   <script src="src/config/GameConfig.js?v=10"></script>
   <script src="src/utils/MathUtils.js?v=5"></script>
   <script src="src/utils/TerrainPhysics.js?v=8"></script>
+  <script>
+    if (window.location && window.location.protocol === 'file:') {
+      document.write('<script src="assets/models/blender_assets_data.js"><\/script>');
+    }
+  </script>
+  <script src="src/utils/GlbAssetLoader.js?v=2"></script>
 
   <!-- 4. MVC — Models -->
   <script src="src/models/SaveModel.js?v=10"></script>
@@ -390,15 +396,15 @@
   <script src="src/views/HudView.js?v=11"></script>
   <script src="src/views/RadarView.js?v=10"></script>
   <script src="src/views/StoryView.js?v=9"></script>
-  <script src="src/views/ShenlongView.js?v=7"></script>
-  <script src="src/views/WorldView.js?v=11"></script>
+  <script src="src/views/ShenlongView.js?v=8"></script>
+  <script src="src/views/WorldView.js?v=13"></script>
   <script src="src/views/SceneView.js?v=10"></script>
   <script src="src/views/PlayerView.js?v=5"></script>
 
   <!-- 6. MVC — Controllers & Application Bootstrap -->
-  <script src="src/controllers/EnemyController.js?v=9"></script>
-  <script src="src/controllers/GuardianController.js?v=8"></script>
-  <script src="src/controllers/NpcController.js?v=11"></script>
+  <script src="src/controllers/EnemyController.js?v=10"></script>
+  <script src="src/controllers/GuardianController.js?v=9"></script>
+  <script src="src/controllers/NpcController.js?v=12"></script>
   <script src="src/controllers/StoryController.js?v=9"></script>
   <script src="src/controllers/AdventureController.js?v=10"></script>
   <script src="src/controllers/CombatController.js?v=9"></script>

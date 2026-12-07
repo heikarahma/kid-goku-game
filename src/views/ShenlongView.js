@@ -404,6 +404,18 @@
         this.whiskers.push(whisker);
       });
 
+      const fallbackHeadNodes = head.children.filter((c) => this.whiskers.indexOf(c) === -1);
+      const glb = global.Game && global.Game.Utils && global.Game.Utils.GlbAssetLoader;
+      if (glb) {
+        glb.attach('assets/models/blender/shenlong_head.glb', head, {
+          fallbackNodes: fallbackHeadNodes,
+          onLoaded: (model) => {
+            const glbJaw = model.getObjectByName('Jaw');
+            if (glbJaw) this.jaw = glbJaw;
+          }
+        });
+      }
+
       this.head = head;
       this.group.add(head);
 

@@ -325,6 +325,47 @@
     this.group.add(this.nameSprite);
 
     this._redrawOverheadLabel(true);
+
+    const glb = global.Game && global.Game.Utils && global.Game.Utils.GlbAssetLoader;
+    if (glb) {
+      glb.attach('assets/models/blender/praroro.glb', this.group, {
+        uniqueMaterials: true,
+        fallbackNodes: [this.bodyRoot],
+        onLoaded: (model, materials) => {
+          const find = (nm) => model.getObjectByName(nm);
+          const newBodyRoot = find('BodyRoot') || model;
+          const newTorso = find('Torso') || this.torso;
+          const newHead = find('HeadGroup') || this.headGroup;
+          const newRShoulder = find('RShoulder') || this.rShoulder;
+          const newRElbow = find('RElbow') || this.rElbow;
+          const newLShoulder = find('LShoulder') || this.lShoulder;
+          const newLElbow = find('LElbow') || this.lElbow;
+          const newRHip = find('RHip') || this.rHip;
+          const newRKnee = find('RKnee') || this.rKnee;
+          const newLHip = find('LHip') || this.lHip;
+          const newLKnee = find('LKnee') || this.lKnee;
+
+          if (this.dizzyGroup && newHead) newHead.add(this.dizzyGroup);
+          if (this.fistChargeOrb && newRElbow) newRElbow.add(this.fistChargeOrb);
+          if (this.stolenBallMesh && newTorso) newTorso.add(this.stolenBallMesh);
+
+          this.bodyRoot = newBodyRoot;
+          this.torso = newTorso;
+          this.headGroup = newHead;
+          this.rShoulder = newRShoulder;
+          this.rElbow = newRElbow;
+          this.lShoulder = newLShoulder;
+          this.lElbow = newLElbow;
+          this.rHip = newRHip;
+          this.rKnee = newRKnee;
+          this.lHip = newLHip;
+          this.lKnee = newLKnee;
+          if (materials && materials.length) {
+            this.hitFlashMaterials = materials;
+          }
+        }
+      });
+    }
   },
 
   _redrawOverheadLabel(force = false) {

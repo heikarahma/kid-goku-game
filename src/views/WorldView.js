@@ -15,6 +15,42 @@
   waterY: 0.5,
   cloudHeight: 190,
 
+  BLENDER_MODELS: {
+    gokuHut: 'assets/models/blender/goku_hut.glb',
+    kameHouse: 'assets/models/blender/kame_house.glb',
+    korinTower: 'assets/models/blender/korin_tower.glb',
+    dragonAltar: 'assets/models/blender/dragon_altar.glb',
+    sakuraTorii: 'assets/models/blender/sakura_torii.glb',
+    paozuBridge: 'assets/models/blender/paozu_bridge.glb',
+    ancientRuins: 'assets/models/blender/ancient_ruins.glb',
+    frypanFortress: 'assets/models/blender/frypan_fortress.glb',
+    muscleTower: 'assets/models/blender/muscle_tower.glb',
+    desertSpire: 'assets/models/blender/desert_spire.glb',
+    capsulePod: 'assets/models/blender/capsule_pod.glb',
+    campfireFish: 'assets/models/blender/campfire_fish.glb',
+    boulder: 'assets/models/blender/boulder.glb',
+    rrCrate: 'assets/models/blender/rr_crate.glb',
+    skyIsland: 'assets/models/blender/sky_island.glb',
+    skyRing: 'assets/models/blender/sky_ring.glb',
+    treePaozu: 'assets/models/blender/tree_paozu.glb',
+    treeSakura: 'assets/models/blender/tree_sakura.glb',
+    treePalm: 'assets/models/blender/tree_palm.glb',
+    treeSnowPine: 'assets/models/blender/tree_snow_pine.glb',
+    dinosaur: 'assets/models/blender/dinosaur.glb',
+    riverFish: 'assets/models/blender/river_fish.glb',
+    bird: 'assets/models/blender/bird.glb',
+    grassTuft: 'assets/models/blender/grass_tuft.glb',
+    landscapeRock: 'assets/models/blender/landscape_rock.glb',
+    cloud: 'assets/models/blender/cloud.glb'
+  },
+
+  _attachGlb(key, parent, opts) {
+    const glb = global.Game && global.Game.Utils && global.Game.Utils.GlbAssetLoader;
+    const url = this.BLENDER_MODELS[key];
+    if (!glb || !url) return;
+    glb.attach(url, parent, opts);
+  },
+
   // Landmarks & Platforms Registry (10 Iconic Open-World Biomes)
   landmarks: [
     { name: 'Rumah Gunung Paozu', x: -28, z: 48, icon: '🏠' },
@@ -300,6 +336,10 @@
     );
     beacon.position.y = 84;
     g.add(crate, stripe, beacon);
+    this._attachGlb('rrCrate', g, {
+      scale: 3.8 / 3.2,
+      fallbackNodes: [crate, stripe]
+    });
     scene.add(g);
     this.rrDropGroup = g;
     this.rrDropCrate = crate;
@@ -436,10 +476,17 @@
       const sz = dZ + Math.sin(a) * (36 + (i % 2) * 18);
       const sy = this.getRenderedTerrainHeight(sx, sz);
       const spireH = 18 + (i % 3) * 10;
+      const spireGrp = new THREE.Group();
+      spireGrp.position.set(sx, sy - 1, sz);
       const spire = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 7.5, spireH, 7), sandStoneMat);
-      spire.position.set(sx, sy + spireH * 0.5 - 1, sz);
+      spire.position.set(0, spireH * 0.5, 0);
       spire.castShadow = true;
-      scene.add(spire);
+      spireGrp.add(spire);
+      this._attachGlb('desertSpire', spireGrp, {
+        scale: new THREE.Vector3(1, spireH / 24, 1),
+        fallbackNodes: [spire]
+      });
+      scene.add(spireGrp);
       this.addCylinderCollider(sx, sz, 6.2, sy - 1, sy + spireH);
       if (i < 4) {
         const palm = this._createPalmTree();
@@ -456,12 +503,16 @@
     const lavaRing = new THREE.Mesh(new THREE.RingGeometry(18, 36, 28).rotateX(-Math.PI / 2), lavaMat);
     lavaRing.position.set(fX, fY + 0.25, fZ);
     scene.add(lavaRing);
+    const fortGrp = new THREE.Group();
+    fortGrp.position.set(fX, fY, fZ);
     const castleBase = new THREE.Mesh(new THREE.CylinderGeometry(13, 16, 16, 10), basaltMat);
-    castleBase.position.set(fX, fY + 8, fZ);
+    castleBase.position.set(0, 8, 0);
     castleBase.castShadow = true;
     const castleRoof = new THREE.Mesh(new THREE.ConeGeometry(16, 11, 10), new THREE.MeshLambertMaterial({ color: 0xb5172d }));
-    castleRoof.position.set(fX, fY + 21.5, fZ);
-    scene.add(castleBase, castleRoof);
+    castleRoof.position.set(0, 21.5, 0);
+    fortGrp.add(castleBase, castleRoof);
+    this._attachGlb('frypanFortress', fortGrp, { fallbackNodes: [castleBase, castleRoof] });
+    scene.add(fortGrp);
     this.addCylinderCollider(fX, fZ, 15, fY - 2, fY + 26);
     this.platforms.push({ shape: 'circle', x: fX, z: fZ, r: 46, y: fY });
 
@@ -472,15 +523,21 @@
     const redBandMat = new THREE.MeshLambertMaterial({ color: 0xd90429 });
     const snowMat = new THREE.MeshLambertMaterial({ color: 0xf0f7ff });
     const pineMat = new THREE.MeshLambertMaterial({ color: 0x2a6f5b });
+    const towerGrp = new THREE.Group();
+    towerGrp.position.set(sX, sY, sZ);
+    const towerFallbacks = [];
     for (let fl = 0; fl < 4; fl++) {
       const w = 18 - fl * 1.4;
       const tier = new THREE.Mesh(new THREE.BoxGeometry(w, 12, w), steelMat);
-      tier.position.set(sX, sY + 6 + fl * 12, sZ);
+      tier.position.set(0, 6 + fl * 12, 0);
       tier.castShadow = true;
       const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 1.4, w + 0.5), redBandMat);
-      band.position.set(sX, sY + 11 + fl * 12, sZ);
-      scene.add(tier, band);
+      band.position.set(0, 11 + fl * 12, 0);
+      towerGrp.add(tier, band);
+      towerFallbacks.push(tier, band);
     }
+    this._attachGlb('muscleTower', towerGrp, { fallbackNodes: towerFallbacks });
+    scene.add(towerGrp);
     this.addBoxCollider(sX, sZ, 9.5, 9.5, sY - 2, sY + 50);
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
@@ -496,6 +553,7 @@
       const cap = new THREE.Mesh(new THREE.ConeGeometry(2.4, 4.2, 7), snowMat);
       cap.position.y = 9.2;
       pine.add(tr, c1, cap);
+      this._attachGlb('treeSnowPine', pine, { fallbackNodes: [tr, c1, cap] });
       scene.add(pine);
     }
   },
@@ -725,6 +783,9 @@
     const shrineBase = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.1, 4.4), new THREE.MeshLambertMaterial({ color: 0x9b9589 }));
     shrineBase.position.set(-10, 0.55, 14);
     hut.add(shrineBase);
+    this._attachGlb('gokuHut', hut, {
+      fallbackNodes: hut.children.filter((c) => c !== lantern)
+    });
     scene.add(hut);
     this.addCylinderCollider(-28, 48, 7.0, hutY - 1, hutY + 11.5);
 
@@ -809,6 +870,13 @@
     topBeam.position.set(0, 14.1, -10);
     topBeam.castShadow = true;
     altar.add(lintel, topBeam);
+    this._attachGlb('dragonAltar', altar, {
+      fallbackNodes: altar.children.filter((c) => (
+        c !== runeDisc
+        && this.altarPedestals.indexOf(c) === -1
+        && this.lanternFlames.indexOf(c) === -1
+      ))
+    });
     scene.add(altar);
 
     /* 3. ANCIENT STONE RUINS (-145, 11, 95) */
@@ -825,6 +893,7 @@
       ruins.add(pillar);
       this.addCylinderCollider(-145 + Math.cos(a) * 14, 95 + Math.sin(a) * 14, 1.5, ruinY - 1, ruinY + h);
     }
+    this._attachGlb('ancientRuins', ruins, { fallbackNodes: ruins.children.slice() });
     scene.add(ruins);
 
     /* 4. KAME HOUSE ISLAND (440, 6.5, -180) */
@@ -892,6 +961,9 @@
       });
     });
     this.platforms.push({ shape: 'box', x: 440, z: -146, hx: 3.5, hz: 12, y: kameY - 4.0 });
+    this._attachGlb('kameHouse', kame, {
+      fallbackNodes: kame.children.filter((c) => c !== kSign)
+    });
 
     // Palm trees on Kame Island
     [[-16, -8], [16, -6], [-14, 14], [18, 12]].forEach(([px, pz]) => {
@@ -973,6 +1045,10 @@
     );
     goldSpire.position.y = towerH + 22.0;
     korin.add(goldSpire);
+    this._attachGlb('korinTower', korin, {
+      position: new THREE.Vector3(0, towerH, 0),
+      fallbackNodes: korin.children.slice()
+    });
     scene.add(korin);
     this.platforms.push({ shape: 'circle', x: korinX, z: korinZ, r: 19.5, y: towerTopY });
     this.addCylinderCollider(korinX, korinZ, 4.8, korinBaseY - 2, towerTopY - 2.5);
@@ -1022,6 +1098,9 @@
           this.lanternFlames.push(glow);
         }
       }
+    });
+    this._attachGlb('paozuBridge', bridge, {
+      fallbackNodes: bridge.children.filter((c) => this.lanternFlames.indexOf(c) === -1)
     });
     scene.add(bridge);
     this.platforms.push({ shape: 'box', x: bridgeX, z: bridgeZ, hx: bridgeLen * 0.5, hz: 4.5, y: bridgeY + 0.45 });
@@ -1073,6 +1152,9 @@
     fishTail.position.set(1.35, 2.15, 0);
     fishTail.rotation.z = Math.PI / 2;
     camp.add(spit, roastFish, fishTail);
+    this._attachGlb('campfireFish', camp, {
+      fallbackNodes: camp.children.filter((c) => this.campfireFlames.indexOf(c) === -1)
+    });
     scene.add(camp);
     this.addCylinderCollider(campX, campZ, 1.95, campY - 1, campY + 2.6);
 
@@ -1102,6 +1184,7 @@
     );
     hoverGlow.position.y = -1.65;
     pod.add(hull, stripe, canopy, hoverGlow);
+    this._attachGlb('capsulePod', pod, { fallbackNodes: [hull, stripe, canopy] });
     pod.userData = { baseY: podY };
     scene.add(pod);
     this.hoverPod = pod;
@@ -1129,6 +1212,7 @@
     const plaque = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.6, 0.35), goldMat);
     plaque.position.y = 13.1;
     torii.add(lowerBar, upperBar, upperCap, plaque);
+    this._attachGlb('sakuraTorii', torii, { fallbackNodes: torii.children.slice() });
     scene.add(torii);
     this.addCylinderCollider(toriiX - 6.2, toriiZ, 1.25, toriiY - 1, toriiY + 15);
     this.addCylinderCollider(toriiX + 6.2, toriiZ, 1.25, toriiY - 1, toriiY + 15);
@@ -1166,6 +1250,12 @@
       rockMesh.count = placed;
       rockMesh.instanceMatrix.needsUpdate = true;
       if (rockMesh.instanceColor) rockMesh.instanceColor.needsUpdate = true;
+      const glb = global.Game && global.Game.Utils && global.Game.Utils.GlbAssetLoader;
+      if (glb && glb.loadGeometry) {
+        glb.loadGeometry(this.BLENDER_MODELS.landscapeRock).then((geo) => {
+          if (geo) rockMesh.geometry = geo;
+        });
+      }
       scene.add(rockMesh);
     }
   },
@@ -1204,6 +1294,14 @@
       cr.position.set(-sp.r * 0.42, 5.8, sp.r * 0.25);
       g.add(top, under, crystal, tr, cr);
       g.userData = { baseY: sp.y, phase: idx * 1.5, crystal };
+      this._attachGlb('skyIsland', g, {
+        scale: sp.r / 20,
+        fallbackNodes: [top, under, crystal, tr, cr],
+        onLoaded: (model) => {
+          const glbCrystal = model.getObjectByName('Crystal');
+          if (glbCrystal) g.userData.crystal = glbCrystal;
+        }
+      });
       scene.add(g);
       this.skyIslands.push(g);
       this.platforms.push({ shape: 'circle', x: sp.x, z: sp.z, r: sp.r * 0.95, y: sp.y });
@@ -1277,6 +1375,15 @@
       const rad = 55 + (b % 5) * 32;
       const alt = 48 + (b % 4) * 18;
       bird.userData = { cx: centerX, cz: centerZ, rad, alt, speed: 0.22 + (b % 3) * 0.08, phase: b * 1.15, rWing, lWing };
+      this._attachGlb('bird', bird, {
+        fallbackNodes: [body, rWing, lWing],
+        onLoaded: (model) => {
+          const wR = model.getObjectByName('WingR');
+          const wL = model.getObjectByName('WingL');
+          if (wR) bird.userData.rWing = wR;
+          if (wL) bird.userData.lWing = wL;
+        }
+      });
       scene.add(bird);
       this.birds.push(bird);
     }
@@ -1298,6 +1405,7 @@
       fish.add(fBody, fTail);
       fish.position.set(fs.x, this.waterY - 2, fs.z);
       fish.userData = { bx: fs.x, bz: fs.z, phase: idx * 2.1, cycleLen: 4.5 + idx * 0.8 };
+      this._attachGlb('riverFish', fish, { fallbackNodes: [fBody, fTail] });
       scene.add(fish);
       this.jumpingFish.push(fish);
     });
@@ -1356,6 +1464,15 @@
     dino.add(tailPivot);
 
     dino.userData = { neckPivot, tailPivot };
+    this._attachGlb('dinosaur', dino, {
+      fallbackNodes: dino.children.slice(),
+      onLoaded: (model) => {
+        const np = model.getObjectByName('NeckPivot');
+        const tp = model.getObjectByName('TailPivot');
+        if (np) dino.userData.neckPivot = np;
+        if (tp) dino.userData.tailPivot = tp;
+      }
+    });
     scene.add(dino);
     this.dinosaur = dino;
     this.addCylinderCollider(dinoX, dinoZ, 5.8, dinoY - 1, dinoY + 12.5);
@@ -1379,6 +1496,7 @@
       frond.rotation.x = Math.sin(a) * 1.15;
       g.add(frond);
     }
+    this._attachGlb('treePalm', g, { fallbackNodes: g.children.slice() });
     return g;
   },
 
@@ -1395,7 +1513,7 @@
       stump.visible = false;
       tree.add(stump);
       scene.add(tree);
-      this.trees.push({
+      const entry = {
         mesh: tree,
         crownParts,
         stump,
@@ -1405,7 +1523,9 @@
         leafColor,
         blasted: false,
         regenTimer: 0
-      });
+      };
+      this.trees.push(entry);
+      return entry;
     };
 
     // Cherry Blossom Trees on Northern Sakura Plateau (0, -380)
@@ -1414,7 +1534,7 @@
       const rad = 20 + Math.random() * 24;
       const tx = Math.cos(ang) * rad;
       const tz = -380 + Math.sin(ang) * rad;
-      const ty = this.getTerrainHeight(tx, tz);
+      const ty = this.getRenderedTerrainHeight(tx, tz);
       const tree = new THREE.Group();
       tree.position.set(tx, ty, tz);
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.85, 5.2, 6), trunkMat);
@@ -1423,7 +1543,14 @@
       crown.position.y = 6.2;
       crown.scale.set(1.2, 0.82, 1.2);
       tree.add(trunk, crown);
-      registerTree(tree, [trunk, crown], 0xffa6c9, tx, ty, tz, 1.0);
+      const entry = registerTree(tree, [trunk, crown], 0xffa6c9, tx, ty, tz, 1.0);
+      this._attachGlb('treeSakura', tree, {
+        fallbackNodes: [trunk, crown],
+        onLoaded: (model) => {
+          entry.crownParts = [model];
+          if (entry.blasted) model.visible = false;
+        }
+      });
     }
 
     // Drifting Falling Sakura Petals on Northern Sakura Plateau (0, -380)
@@ -1481,6 +1608,12 @@
       tuftMesh.count = placedTuft;
       tuftMesh.instanceMatrix.needsUpdate = true;
       if (tuftMesh.instanceColor) tuftMesh.instanceColor.needsUpdate = true;
+      const glb = global.Game && global.Game.Utils && global.Game.Utils.GlbAssetLoader;
+      if (glb && glb.loadGeometry) {
+        glb.loadGeometry(this.BLENDER_MODELS.grassTuft).then((geo) => {
+          if (geo) tuftMesh.geometry = geo;
+        });
+      }
       scene.add(tuftMesh);
     }
 
@@ -1504,7 +1637,7 @@
       if (Math.hypot(tx + 840, tz - 620) < 250) continue;
       if (Math.hypot(tx - 760, tz + 780) < 260) continue;
 
-      const ty = this.getTerrainHeight(tx, tz);
+      const ty = this.getRenderedTerrainHeight(tx, tz);
       if (ty < 3.2 || ty > 44) continue;
 
       const tree = new THREE.Group();
@@ -1528,7 +1661,14 @@
       const top3 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.1, 1), greenMat);
       top3.position.set(-1.4, 6.8, 1.1);
       tree.add(trunk, top, top2, top3);
-      registerTree(tree, [trunk, top, top2, top3], isEven ? 0x3da832 : 0x62c93c, tx, ty, tz, s);
+      const entry = registerTree(tree, [trunk, top, top2, top3], isEven ? 0x3da832 : 0x62c93c, tx, ty, tz, s);
+      this._attachGlb('treePaozu', tree, {
+        fallbackNodes: [trunk, top, top2, top3],
+        onLoaded: (model) => {
+          entry.crownParts = [model];
+          if (entry.blasted) model.visible = false;
+        }
+      });
       placed++;
     }
   },
@@ -1548,6 +1688,7 @@
         cloud.add(puff);
       }
       cloud.userData = { speed: 1.5 + Math.random() * 2.5 };
+      this._attachGlb('cloud', cloud, { fallbackNodes: cloud.children.slice() });
       scene.add(cloud);
       this.clouds.push(cloud);
     }
@@ -1606,7 +1747,7 @@
     ];
 
     spots.forEach(sp => {
-      const y = this.getTerrainHeight(sp.x, sp.z);
+      const y = this.getRenderedTerrainHeight(sp.x, sp.z);
       const group = new THREE.Group();
       group.position.set(sp.x, y, sp.z);
 
@@ -1632,6 +1773,11 @@
         group.add(box, band);
         radius = 2.4 * sp.s;
       }
+
+      this._attachGlb(sp.type === 'boulder' ? 'boulder' : 'rrCrate', group, {
+        scale: sp.s,
+        fallbackNodes: group.children.slice()
+      });
 
       scene.add(group);
       this.destructibles.push({
@@ -1888,6 +2034,7 @@
       const torus = new THREE.Mesh(new THREE.TorusGeometry(8.5, 0.75, 10, 28), ringMat);
       const portal = new THREE.Mesh(new THREE.CircleGeometry(7.8, 24), innerMat);
       g.add(torus, portal);
+      this._attachGlb('skyRing', g, { fallbackNodes: [torus] });
       scene.add(g);
 
       this.skyRings.push({
